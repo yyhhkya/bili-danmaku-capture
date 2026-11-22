@@ -8,7 +8,7 @@ import type {
   NormalizedEvent,
 } from '../../shared/types.js'
 import { extractEmoticons, extractEmoticonObject, pickUsedEmoticons } from './emoticons.js'
-import { decodeInteractWordV2 } from './protobuf.js'
+import { decodeInteractWordV2, decodeSendGiftV2 } from './protobuf.js'
 
 type Rec = Record<string, unknown>
 
@@ -232,6 +232,33 @@ function normalizeGift(payload: Rec, ctx: Context): NormalizedEvent | null {
   )
 }
 
+/** 新版礼物消息：data.pb 为 base64 protobuf，字段含义与 SEND_GIFT 的 data 一致。 */
+function normalizeGiftV2(payload: Rec, ctx: Context): NormalizedEvent | null {
+  const pb = asString(asRecord(payload.data)?.pb)
+  if (!pb) return null
+  const gift = decodeSendGiftV2(Buffer.from(pb, 'base64'))
+  if (!gift) return null
+  const giftName = gift.giftName || '礼物'
+
+  return baseEvent(
+    ctx,
+    'gift',
+    {
+      uid: gift.uid,
+      uname: gift.uname,
+      face: gift.face || undefined,
+      guardLevel: 0,
+      medal: gift.medal,
+    },
+    `投喂 ${giftName} ×${gift.num}`,
+    {
+      ts: secondsToMs(gift.timestampSec) || ctx.receivedAt,
+      price: gift.totalCoin,
+      extra: { giftName, num: gift.num },
+    },
+  )
+}
+
 function normalizeGuard(payload: Rec, ctx: Context): NormalizedEvent | null {
   const data = asRecord(payload.data)
   if (!data) return null
@@ -358,6 +385,8 @@ export function normalizeMessage(
       return normalizeSuperChat(record, context)
     case 'SEND_GIFT':
       return normalizeGift(record, context)
+    case 'SEND_GIFT_V2':
+      return normalizeGiftV2(record, context)
     case 'GUARD_BUY':
       return normalizeGuard(record, context)
     case 'INTERACT_WORD':

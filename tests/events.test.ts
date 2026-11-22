@@ -163,6 +163,25 @@ test('归一化礼物与上舰', () => {
   assert.equal(guard.user.guardLevel, 3)
 })
 
+test('归一化 SEND_GIFT_V2 礼物', () => {
+  // 真实抓包样本：粉丝团灯牌 ×10，单枚 100 金瓜子。
+  const pb =
+    'CKj23RwSDOWwj+W4g+S4gWJfZBpKaHR0cHM6Ly9pMi5oZHNsYi5jb20vYmZzL2ZhY2UvZjE0OTI3MmQyNDgxZTczZDI0ODdmYmQzOTM4ZDg1NTcxNmJjMGVjMy5qcGdCAFKrBQi88wESD+eyieS4neWboueBr+eJjBgKIAEoZDBkOOgHQgRnb2xkShM0ODQxOTM4NTM3MjgyNTUyMzIwUNnPi9gGWAFiPWJhdGNoOmdpZnQ6Y29tYm9faWQ6NjAyNTkxMTI6MTI5ODc3OTI2NTozMTE2NDoxNzk1MzUyNTM3LjIwMTloCnDoB3gFhQEAAIA/iAEBkgEG5oqV5ZaCwAHpiM8L6gEWCg7ngbDms73mu6FIYXplbBCBmafrBIoC4wEIgZmn6wQS2gEKDueBsOazvea7oUhhemVsEkpodHRwczovL2kyLmhkc2xiLmNvbS9iZnMvZmFjZS9lNDQ4ZDA5OWE1OWY4MzY5NTUyMjMyMzMzNTgxMmQ4MmJkYTIzZDdmLmpwZzJcCg7ngbDms73mu6FIYXplbBJKaHR0cHM6Ly9pMi5oZHNsYi5jb20vYmZzL2ZhY2UvZTQ0OGQwOTlhNTlmODM2OTU1MjIzMjMzMzU4MTJkODJiZGEyM2Q3Zi5qcGc6HggHEhpiaWxpYmlsaeeLrOWutumrmOiDveS4u+aSrZICBwiM4NcCEAGaAuUBCkpodHRwczovL3MxLmhkc2xiLmNvbS9iZnMvbGl2ZS9lMDUxZGZkNDU1NzY3OGY4ZWRjYWM0OTkzZWQwMGEwOTM1Y2JkOWNjLnBuZxJLaHR0cHM6Ly9pMC5oZHNsYi5jb20vYmZzL2xpdmUvMzJiNzk5MTIwZTE2MTRmYTYyNzViNmQxNWRhN2E1MmIyMWRkMDE5ZC53ZWJwKkpodHRwczovL2kwLmhkc2xiLmNvbS9iZnMvbGl2ZS84MTZmOGI3YWEyMTMyODg4ZmNlOTI4Y2RmYjE3YjljZjIxY2MwODIzLmdpZqoCFAgBEgcI9bfwAhACEgcIjODXAhABWAFqAggjessBCKj23RwSwwEKDOWwj+W4g+S4gWJfZBJKaHR0cHM6Ly9pMi5oZHNsYi5jb20vYmZzL2ZhY2UvZjE0OTI3MmQyNDgxZTczZDI0ODdmYmQzOTM4ZDg1NTcxNmJjMGVjMy5qcGcyWgoM5bCP5biD5LiBYl9kEkpodHRwczovL2kyLmhkc2xiLmNvbS9iZnMvZmFjZS9mMTQ5MjcyZDI0ODFlNzNkMjQ4N2ZiZDM5MzhkODU1NzE2YmMwZWMzLmpwZzoLIP///////////wE='
+  const event = normalizeMessage(
+    { cmd: 'SEND_GIFT_V2', data: { dmscore: 4, pb } },
+    { roomId, receivedAt },
+  )
+  assert.ok(event)
+  assert.equal(event.type, 'gift')
+  assert.equal(event.user.uid, 60259112)
+  assert.equal(event.user.uname, '小布丁b_d')
+  assert.equal(event.extra?.giftName, '粉丝团灯牌')
+  assert.equal(event.extra?.num, 10)
+  assert.equal(event.text, '投喂 粉丝团灯牌 ×10')
+  assert.equal(event.price, 1000)
+  assert.equal(event.ts, 1_795_352_537_000)
+})
+
 test('归一化进场与关注消息', () => {
   const enter = normalizeMessage(
     {

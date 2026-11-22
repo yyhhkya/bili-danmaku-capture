@@ -90,6 +90,11 @@ export interface InteractWordV2 {
   medal?: { level: number; name: string; color?: string }
 }
 
+function decimalColor(value: number | undefined): string | undefined {
+  if (value === undefined || !Number.isFinite(value) || value < 0) return undefined
+  return `#${(Math.floor(value) & 0xffffff).toString(16).padStart(6, '0')}`
+}
+
 /** 最小 protobuf 解析，只取 INTERACT_WORD_V2 需要的字段。 */
 export function decodeInteractWordV2(buffer: Buffer): InteractWordV2 | null {
   try {
@@ -115,6 +120,62 @@ export function decodeInteractWordV2(buffer: Buffer): InteractWordV2 | null {
 
     if (!uname && !uid && !msgType) return null
     return { uid, uname, face, msgType, roomId, timestampSec, medal }
+  } catch {
+    return null
+  }
+}
+
+export interface SendGiftV2 {
+  uid: number
+  uname: string
+  face: string
+  giftId: number
+  giftName: string
+  num: number
+  unitPrice: number
+  totalCoin: number
+  coinType: string
+  timestampSec: number
+  action: string
+  medal?: { level: number; name: string; color?: string }
+}
+
+/** 最小 protobuf 解析，只取 SEND_GIFT_V2 需要的字段（字段号由真实样本对照确认）。 */
+export function decodeSendGiftV2(buffer: Buffer): SendGiftV2 | null {
+  try {
+    const top = readFields(buffer)
+    const gift = nestedAt(top, 10)
+    if (!gift) return null
+    const medalFields = nestedAt(top, 8)
+
+    const uname = textAt(top, 2)
+    const giftName = textAt(gift, 2)
+    if (!uname && !giftName) return null
+
+    const num = Math.max(1, varintAt(gift, 3) ?? 1)
+    const unitPrice = varintAt(gift, 5) ?? 0
+    const medalName = medalFields ? textAt(medalFields, 6) : ''
+
+    return {
+      uid: varintAt(top, 1) ?? 0,
+      uname,
+      face: textAt(top, 3),
+      giftId: varintAt(gift, 1) ?? 0,
+      giftName,
+      num,
+      unitPrice,
+      totalCoin: varintAt(gift, 14) ?? unitPrice * num,
+      coinType: textAt(gift, 8),
+      timestampSec: varintAt(gift, 10) ?? 0,
+      action: textAt(gift, 18),
+      medal: medalName
+        ? {
+            level: medalFields ? (varintAt(medalFields, 5) ?? 0) : 0,
+            name: medalName,
+            color: medalFields ? decimalColor(varintAt(medalFields, 8)) : undefined,
+          }
+        : undefined,
+    }
   } catch {
     return null
   }
