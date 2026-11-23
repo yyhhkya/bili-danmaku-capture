@@ -9,11 +9,12 @@ import {
   Trash,
 } from '@phosphor-icons/react'
 
-import type { EventType } from '../../shared/types.js'
+import type { EventType, EventTypeCounts } from '../../shared/types.js'
 
 interface Props {
   activeTypes: Set<EventType>
-  counts: Record<EventType, number>
+  /** 服务端统计的真实条数；尚未取到时为 null */
+  counts: EventTypeCounts | null
   onToggleType: (type: EventType) => void
   onSelectAll: () => void
   keyword: string
@@ -84,7 +85,9 @@ export function FilterBar({
                 }`}
               >
                 {type.label}
-                <span className="font-mono text-[10px] opacity-60">{counts[type.key]}</span>
+                <span className="font-mono text-[10px] opacity-60">
+                  {counts ? counts[type.key] : '—'}
+                </span>
               </button>
             )
           })}

@@ -128,6 +128,14 @@ export interface RoomSummary {
   lastError?: string
 }
 
+/** 某一天各类型事件的真实条数（按落盘记录统计，与前端已加载量无关） */
+export type EventTypeCounts = Record<EventType, number>
+
+export interface RoomCountsResponse {
+  date: string
+  counts: EventTypeCounts
+}
+
 export interface RoomHistoryResponse {
   date: string
   events: NormalizedEvent[]

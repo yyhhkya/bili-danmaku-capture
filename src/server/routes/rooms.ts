@@ -1,6 +1,10 @@
 import { Router } from 'express'
 
-import type { RoomDatesResponse, RoomHistoryResponse } from '../../shared/types.js'
+import type {
+  RoomCountsResponse,
+  RoomDatesResponse,
+  RoomHistoryResponse,
+} from '../../shared/types.js'
 import { parseRoomIdInput } from '../../shared/rooms.js'
 import { shanghaiDateKey } from '../../shared/time.js'
 import { BiliApiError } from '../bili/http.js'
@@ -136,6 +140,21 @@ export function createRoomsRouter(manager: RoomManager, logger: Logger): Router 
       res.json(body)
     } catch (error) {
       handleError(res, error, logger, '读取历史弹幕失败')
+    }
+  })
+
+  router.get('/:roomId/counts', async (req, res) => {
+    const roomId = roomIdFromParam(req.params.roomId)
+    const date = readDate(req.query.date) ?? shanghaiDateKey()
+    if (!roomId) {
+      fail(res, 400, 'INVALID_ROOM', '房间号不合法')
+      return
+    }
+    try {
+      const body: RoomCountsResponse = { date, counts: await manager.counts(roomId, date) }
+      res.json(body)
+    } catch (error) {
+      handleError(res, error, logger, '读取类型计数失败')
     }
   })
 

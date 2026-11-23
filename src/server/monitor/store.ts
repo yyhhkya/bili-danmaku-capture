@@ -4,13 +4,38 @@ import path from 'node:path'
 import readline from 'node:readline'
 import type { Response } from 'express'
 
-import type { NormalizedEvent } from '../../shared/types.js'
+import type { EventTypeCounts, NormalizedEvent } from '../../shared/types.js'
 import { shanghaiDateKey, shanghaiDateTime } from '../../shared/time.js'
 import type { Logger } from '../logger.js'
 
 const MAX_TAIL_BYTES = 8 * 1024 * 1024
 const FLUSH_INTERVAL_MS = 200
 const FLUSH_BATCH = 200
+
+const EVENT_TYPES: NormalizedEvent['type'][] = [
+  'danmaku',
+  'superchat',
+  'gift',
+  'guard',
+  'enter',
+  'follow',
+]
+
+export function emptyTypeCounts(): EventTypeCounts {
+  return { danmaku: 0, superchat: 0, gift: 0, guard: 0, enter: 0, follow: 0 }
+}
+
+/** 只取一行的 type 字段，统计时避免对整行做 JSON 解析。 */
+function readLineType(line: string): NormalizedEvent['type'] | null {
+  const marker = '"type":"'
+  const index = line.indexOf(marker)
+  if (index < 0) return null
+  const begin = index + marker.length
+  const end = line.indexOf('"', begin)
+  if (end < 0) return null
+  const value = line.slice(begin, end)
+  return (EVENT_TYPES as string[]).includes(value) ? (value as NormalizedEvent['type']) : null
+}
 
 export interface StoredRoom {
   inputRoomId: number
@@ -107,6 +132,13 @@ export class JsonlStore {
   private timer: NodeJS.Timeout | null = null
   private writeChain: Promise<void> = Promise.resolve()
   private closed = false
+  /** 已完成的按日类型计数；缓存后只做增量，不再重复扫文件 */
+  private readonly typeCounts = new Map<string, EventTypeCounts>()
+  /** 首次扫描完成前追加的事件，扫描结束后合并进缓存 */
+  private readonly countDeltas = new Map<string, EventTypeCounts>()
+  private readonly countPromises = new Map<string, Promise<EventTypeCounts>>()
+  /** 首次扫描串行执行，扫描期间 flush 等它结束，保证快照与增量不交错 */
+  private seedTail: Promise<void> = Promise.resolve()
 
   constructor(
     private readonly dir: string,
@@ -115,6 +147,7 @@ export class JsonlStore {
 
   append(event: NormalizedEvent): void {
     if (this.closed) return
+    this.bumpCount(shanghaiDateKey(event.ts), event.type)
     this.buffer.push(event)
     if (this.buffer.length >= FLUSH_BATCH) {
       void this.flush()
@@ -130,6 +163,11 @@ export class JsonlStore {
   }
 
   async flush(): Promise<void> {
+    await this.seedTail
+    await this.flushBuffer()
+  }
+
+  private async flushBuffer(): Promise<void> {
     if (this.buffer.length === 0) return
     const events = this.buffer.splice(0)
     const groups = new Map<string, string[]>()
@@ -262,6 +300,84 @@ export class JsonlStore {
     } catch {
       return false
     }
+  }
+
+  private bumpCount(date: string, type: NormalizedEvent['type']): void {
+    const cached = this.typeCounts.get(date)
+    if (cached) {
+      cached[type] += 1
+      return
+    }
+    const delta = this.countDeltas.get(date) ?? emptyTypeCounts()
+    delta[type] += 1
+    this.countDeltas.set(date, delta)
+  }
+
+  /**
+   * 某一天各类型的真实条数：首次请求扫描整天文件，之后靠增量维护。
+   * 当天文件会持续追加，启动连接前调用一次预热，避免后续扫描与落盘交错。
+   */
+  async countByType(date: string): Promise<EventTypeCounts> {
+    const cached = this.typeCounts.get(date)
+    if (cached) return { ...cached }
+    const inflight = this.countPromises.get(date)
+    if (inflight) return { ...(await inflight) }
+    const promise = this.seedTail.then(
+      () => this.seedCounts(date),
+      () => this.seedCounts(date),
+    )
+    this.seedTail = promise.then(
+      () => undefined,
+      () => undefined,
+    )
+    this.countPromises.set(date, promise)
+    try {
+      return { ...(await promise) }
+    } finally {
+      this.countPromises.delete(date)
+    }
+  }
+
+  private async seedCounts(date: string): Promise<EventTypeCounts> {
+    // 先清增量再落盘：缓冲区里已有的事件会随扫描一起统计；
+    // 之后追加的事件记入增量，扫描结束后合并。
+    this.countDeltas.delete(date)
+    await this.flushBuffer()
+    const counts = await this.scanCounts(date)
+    const delta = this.countDeltas.get(date)
+    if (delta) {
+      for (const type of EVENT_TYPES) counts[type] += delta[type]
+      this.countDeltas.delete(date)
+    }
+    this.typeCounts.set(date, counts)
+    return counts
+  }
+
+  private async scanCounts(date: string): Promise<EventTypeCounts> {
+    const counts = emptyTypeCounts()
+    const file = this.filePath(date)
+    let stat: fs.Stats
+    try {
+      stat = await fs.promises.stat(file)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return counts
+      throw error
+    }
+    if (stat.size === 0) return counts
+
+    // 只读扫描开始时的快照；之后落盘的事件由增量计数补齐，避免重复统计。
+    const stream = createReadStream(file, { encoding: 'utf8', start: 0, end: stat.size - 1 })
+    const reader = readline.createInterface({ input: stream, crlfDelay: Infinity })
+    try {
+      for await (const line of reader) {
+        const type = readLineType(line)
+        if (type) counts[type] += 1
+      }
+    } finally {
+      reader.close()
+      stream.destroy()
+    }
+    return counts
   }
 
   async streamCsv(date: string, res: Response): Promise<void> {

@@ -2,11 +2,12 @@ import { Broadcast, List, SignOut, X } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import type { EventType, NormalizedEvent, RoomSummary } from '../../shared/types.js'
+import type { EventType, EventTypeCounts, NormalizedEvent, RoomSummary } from '../../shared/types.js'
 import { shanghaiDateKey } from '../../shared/time.js'
 import {
   addRoom as addRoomApi,
   exportHref,
+  fetchCounts,
   fetchDates,
   fetchHistory,
   fetchRooms,
@@ -31,6 +32,8 @@ import { useRoomFeed } from '../hooks/useRoomFeed.js'
 const ALL_TYPES: EventType[] = ['danmaku', 'superchat', 'gift', 'guard', 'enter', 'follow']
 /** 懒加载每次补页条数 */
 const PAGE_SIZE = 200
+/** 实时视图刷新服务端计数的间隔 */
+const COUNTS_REFRESH_MS = 5_000
 
 function dedupeById(events: NormalizedEvent[]): NormalizedEvent[] {
   const seen = new Set<string>()
@@ -72,6 +75,8 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   const [historyCursor, setHistoryCursor] = useState<number | null>(null)
   const [historyHasMore, setHistoryHasMore] = useState(false)
   const [historyEarlierLoading, setHistoryEarlierLoading] = useState(false)
+  // 服务端按日统计的真实条数，与已加载的事件量无关
+  const [typeCounts, setTypeCounts] = useState<EventTypeCounts | null>(null)
 
   // 实时视图里向上翻看时补入的更早事件；与实时流分开存放，避免被缓冲区裁掉。
   const [liveEarlier, setLiveEarlier] = useState<NormalizedEvent[]>([])
@@ -244,18 +249,33 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   }, [liveEarlier, liveFeed.events])
   const feedEvents = view === 'live' ? liveEvents : historyEvents
 
-  const counts = useMemo(() => {
-    const result: Record<EventType, number> = {
-      danmaku: 0,
-      superchat: 0,
-      gift: 0,
-      guard: 0,
-      enter: 0,
-      follow: 0,
+  useEffect(() => {
+    if (selectedId === null) {
+      setTypeCounts(null)
+      return
     }
-    for (const event of feedEvents) result[event.type] += 1
-    return result
-  }, [feedEvents])
+    let cancelled = false
+    setTypeCounts(null)
+    const load = () => {
+      fetchCounts(selectedId, view === 'history' ? historyDate : undefined)
+        .then((result) => {
+          if (!cancelled) setTypeCounts(result.counts)
+        })
+        .catch(() => undefined)
+    }
+    load()
+    if (view !== 'live') {
+      return () => {
+        cancelled = true
+      }
+    }
+    // 实时视图里当天记录持续增长，定时回到服务端取最新总数
+    const timer = setInterval(load, COUNTS_REFRESH_MS)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [selectedId, view, historyDate])
 
   const filteredEvents = useMemo(() => {
     const needle = keyword.trim().toLowerCase()
@@ -418,7 +438,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
               <StatsBar room={selectedRoom} events={liveFeed.events} />
               <FilterBar
                 activeTypes={activeTypes}
-                counts={counts}
+                counts={typeCounts}
                 onToggleType={toggleType}
                 onSelectAll={() => setActiveTypes(new Set(ALL_TYPES))}
                 keyword={keyword}

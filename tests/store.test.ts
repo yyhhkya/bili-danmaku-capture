@@ -37,6 +37,14 @@ function makeEvent(
   }
 }
 
+function makeTypedEvent(
+  ts: number,
+  type: NormalizedEvent['type'],
+  text = '测试',
+): NormalizedEvent {
+  return { ...makeEvent(ts, text), type }
+}
+
 async function withTempDir(fn: (dir: string) => Promise<void>): Promise<void> {
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'bdc-store-'))
   try {
@@ -112,6 +120,47 @@ test('历史按时间游标反向翻页，不漏不重且能翻到开头', async
     const end = await reopened.readPage(date, third.nextBefore, 2)
     assert.deepEqual(end.events, [])
     assert.equal(end.hasMore, false)
+  })
+})
+
+test('按日统计类型真实条数，首次扫描后按增量维护', async () => {
+  await withTempDir(async (dir) => {
+    const roomDir = path.join(dir, 'room')
+    const base = Date.UTC(2026, 10, 10, 4, 0, 0)
+    const date = shanghaiDateKey(base)
+    assert.equal(date, '2026-11-10')
+
+    const store = new JsonlStore(roomDir, silent)
+    // 连接前预热：文件还不存在，计数为零
+    const primed = await store.countByType(date)
+    assert.deepEqual(primed, {
+      danmaku: 0,
+      superchat: 0,
+      gift: 0,
+      guard: 0,
+      enter: 0,
+      follow: 0,
+    })
+
+    store.append(makeTypedEvent(base, 'danmaku'))
+    store.append(makeTypedEvent(base + 1000, 'gift'))
+    store.append(makeTypedEvent(base + 2000, 'gift'))
+    store.append(makeTypedEvent(base + 3000, 'enter'))
+    // 尚未落盘的事件也计入
+    const live = await store.countByType(date)
+    assert.equal(live.danmaku, 1)
+    assert.equal(live.gift, 2)
+    assert.equal(live.enter, 1)
+    assert.equal(live.guard, 0)
+
+    await store.flush()
+    await store.close()
+
+    // 重新打开只能靠扫文件，结果一致
+    const reopened = new JsonlStore(roomDir, silent)
+    const scanned = await reopened.countByType(date)
+    assert.deepEqual(scanned, live)
+    assert.equal((await reopened.countByType('2026-11-09')).gift, 0)
   })
 })
 

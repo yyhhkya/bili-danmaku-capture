@@ -1,7 +1,7 @@
 import path from 'node:path'
 import type { Response } from 'express'
 
-import type { EventEmoticon, NormalizedEvent, RoomSummary } from '../../shared/types.js'
+import type { EventEmoticon, EventTypeCounts, NormalizedEvent, RoomSummary } from '../../shared/types.js'
 import { shanghaiDateKey } from '../../shared/time.js'
 import type { BiliAccount } from '../bili/account.js'
 import {
@@ -200,6 +200,8 @@ export class RoomManager {
       emoticonSaveTimer: null,
     }
     this.rooms.set(summary.roomId, runtime)
+    // 连接前预热当天计数：之后只做增量，避免扫描与落盘交错。
+    void store.countByType(shanghaiDateKey()).catch(() => undefined)
     client.start()
     void this.initEmoticons(runtime)
     this.scheduleStatus()
@@ -441,6 +443,12 @@ export class RoomManager {
     const runtime = this.rooms.get(roomId)
     if (!runtime) throw new RoomError('ROOM_NOT_FOUND', '直播间不在监控列表中')
     return runtime.store.listDates()
+  }
+
+  async counts(roomId: number, date = shanghaiDateKey()): Promise<EventTypeCounts> {
+    const runtime = this.rooms.get(roomId)
+    if (!runtime) throw new RoomError('ROOM_NOT_FOUND', '直播间不在监控列表中')
+    return runtime.store.countByType(date)
   }
 
   async exportCsv(roomId: number, date: string, res: Response): Promise<void> {

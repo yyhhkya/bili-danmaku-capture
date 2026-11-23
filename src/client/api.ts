@@ -1,5 +1,6 @@
 import type {
   ApiErrorBody,
+  RoomCountsResponse,
   RoomDatesResponse,
   RoomHistoryResponse,
   RoomSummary,
@@ -84,6 +85,11 @@ export function fetchHistory(
 
 export function fetchDates(roomId: number): Promise<RoomDatesResponse> {
   return apiFetch<RoomDatesResponse>(`/api/rooms/${roomId}/dates`)
+}
+
+export function fetchCounts(roomId: number, date?: string): Promise<RoomCountsResponse> {
+  const query = date ? `?date=${encodeURIComponent(date)}` : ''
+  return apiFetch<RoomCountsResponse>(`/api/rooms/${roomId}/counts${query}`)
 }
 
 export function exportHref(roomId: number, date?: string): string {
