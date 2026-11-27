@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import type {
+  EventType,
   RoomCountsResponse,
   RoomDatesResponse,
   RoomHistoryResponse,
@@ -10,6 +11,7 @@ import { shanghaiDateKey } from '../../shared/time.js'
 import { BiliApiError } from '../bili/http.js'
 import type { Logger } from '../logger.js'
 import { RoomError, type RoomManager } from '../monitor/manager.js'
+import { EVENT_TYPES } from '../monitor/store.js'
 
 function fail(res: import('express').Response, status: number, code: string, message: string): void {
   res.status(status).json({ error: { code, message } })
@@ -34,6 +36,20 @@ function roomIdFromParam(value: string): number | null {
   if (!/^\d{1,12}$/.test(value)) return null
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+/** `types=gift,guard` 这类类型筛选，缺省表示全部类型。 */
+function readTypes(value: unknown): EventType[] | null {
+  if (value === undefined || value === '') return []
+  if (typeof value !== 'string') return null
+  const types: EventType[] = []
+  for (const part of value.split(',')) {
+    const type = part.trim()
+    if (!type) continue
+    if (!(EVENT_TYPES as string[]).includes(type)) return null
+    if (!types.includes(type as EventType)) types.push(type as EventType)
+  }
+  return types
 }
 
 function handleError(
@@ -126,6 +142,7 @@ export function createRoomsRouter(manager: RoomManager, logger: Logger): Router 
     const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 200))
     const beforeRaw = typeof req.query.before === 'string' ? req.query.before.trim() : ''
     const before = beforeRaw === '' ? null : Number(beforeRaw)
+    const types = readTypes(req.query.types)
     if (!roomId) {
       fail(res, 400, 'INVALID_ROOM', '房间号不合法')
       return
@@ -134,8 +151,12 @@ export function createRoomsRouter(manager: RoomManager, logger: Logger): Router 
       fail(res, 400, 'INVALID_CURSOR', '分页游标不合法')
       return
     }
+    if (types === null) {
+      fail(res, 400, 'INVALID_TYPES', '事件类型不合法')
+      return
+    }
     try {
-      const page = await manager.history(roomId, date, limit, before)
+      const page = await manager.history(roomId, date, limit, before, types)
       const body: RoomHistoryResponse = { date, ...page }
       res.json(body)
     } catch (error) {

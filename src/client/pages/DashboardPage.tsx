@@ -89,6 +89,15 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
     [rooms, selectedId],
   )
 
+  // 类型筛选交给服务端，保证翻页时能取到筛选后的更早事件
+  const typeFilter = useMemo(
+    () =>
+      activeTypes.size === ALL_TYPES.length
+        ? undefined
+        : ALL_TYPES.filter((type) => activeTypes.has(type)),
+    [activeTypes],
+  )
+
   const loadRooms = useCallback(async () => {
     setRoomsLoading(true)
     try {
@@ -147,7 +156,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
     setLiveCursor(null)
     setLiveHasMore(false)
     setLiveEarlierLoading(false)
-    fetchHistory(selectedId, undefined, PAGE_SIZE)
+    fetchHistory(selectedId, undefined, PAGE_SIZE, null, typeFilter)
       .then((result) => {
         if (cancelled) return
         setLiveEarlier(result.events)
@@ -158,7 +167,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
     return () => {
       cancelled = true
     }
-  }, [selectedId])
+  }, [selectedId, typeFilter])
 
   useEffect(() => {
     setPaused(false)
@@ -196,7 +205,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
     setHistoryEarlierLoading(false)
     setHistoryCursor(null)
     setHistoryHasMore(false)
-    fetchHistory(selectedId, historyDate, PAGE_SIZE)
+    fetchHistory(selectedId, historyDate, PAGE_SIZE, null, typeFilter)
       .then((result) => {
         if (cancelled) return
         setHistoryEvents(result.events)
@@ -212,12 +221,12 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
     return () => {
       cancelled = true
     }
-  }, [view, selectedId, historyDate])
+  }, [view, selectedId, historyDate, typeFilter])
 
   const loadLiveEarlier = useCallback(() => {
     if (selectedId === null || !liveHasMore || liveEarlierLoading) return
     setLiveEarlierLoading(true)
-    fetchHistory(selectedId, undefined, PAGE_SIZE, liveCursor)
+    fetchHistory(selectedId, undefined, PAGE_SIZE, liveCursor, typeFilter)
       .then((result) => {
         setLiveEarlier((previous) => dedupeById([...result.events, ...previous]))
         setLiveCursor(result.nextBefore)
@@ -225,12 +234,12 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
       })
       .catch(() => undefined)
       .finally(() => setLiveEarlierLoading(false))
-  }, [selectedId, liveHasMore, liveEarlierLoading, liveCursor])
+  }, [selectedId, liveHasMore, liveEarlierLoading, liveCursor, typeFilter])
 
   const loadHistoryEarlier = useCallback(() => {
     if (selectedId === null || !historyHasMore || historyEarlierLoading) return
     setHistoryEarlierLoading(true)
-    fetchHistory(selectedId, historyDate, PAGE_SIZE, historyCursor)
+    fetchHistory(selectedId, historyDate, PAGE_SIZE, historyCursor, typeFilter)
       .then((result) => {
         setHistoryEvents((previous) => dedupeById([...result.events, ...previous]))
         setHistoryCursor(result.nextBefore)
@@ -238,7 +247,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
       })
       .catch(() => undefined)
       .finally(() => setHistoryEarlierLoading(false))
-  }, [selectedId, historyHasMore, historyEarlierLoading, historyCursor, historyDate])
+  }, [selectedId, historyHasMore, historyEarlierLoading, historyCursor, historyDate, typeFilter])
 
   const liveFeed = useRoomFeed(selectedId, paused)
   const liveEvents = useMemo(() => {
@@ -347,7 +356,10 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
       ? exportHref(selectedRoom.roomId, view === 'history' ? historyDate : undefined)
       : '#'
 
-  const resetKey = `${selectedId ?? 'none'}-${view}-${view === 'history' ? historyDate : 'live'}`
+  const resetKey = `${selectedId ?? 'none'}-${view}-${view === 'history' ? historyDate : 'live'}-${
+    typeFilter?.join(',') ?? 'all'
+  }`
+  const filterActive = typeFilter !== undefined || keyword.trim().length > 0
   const expiry = expiresAt
     ? new Intl.DateTimeFormat('zh-CN', {
         timeZone: 'Asia/Shanghai',
@@ -474,6 +486,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
                 hasMore={view === 'live' ? liveHasMore : historyHasMore}
                 loadingEarlier={view === 'live' ? liveEarlierLoading : historyEarlierLoading}
                 onLoadEarlier={view === 'live' ? loadLiveEarlier : loadHistoryEarlier}
+                filterActive={filterActive}
               />
             </>
           ) : (

@@ -124,6 +124,46 @@ test('历史按时间游标反向翻页，不漏不重且能翻到开头', async
   })
 })
 
+test('历史翻页按类型筛选时，游标与 hasMore 只看筛选后的记录', async () => {
+  await withTempDir(async (dir) => {
+    const store = new JsonlStore(path.join(dir, 'room'), silent)
+    const base = Date.UTC(2026, 10, 10, 4, 0, 0)
+    // 弹幕与礼物交错：礼物在 index 1、5、9
+    for (let index = 0; index < 10; index += 1) {
+      const gift = index === 1 || index === 5 || index === 9
+      const event = makeTypedEvent(base + index * 1000, gift ? 'gift' : 'danmaku')
+      store.append({ ...event, text: `${gift ? '礼物' : '弹幕'} ${index}` })
+    }
+    await store.flush()
+    await store.close()
+
+    const reopened = new JsonlStore(path.join(dir, 'room'), silent)
+    const date = shanghaiDateKey(base)
+
+    const first = await reopened.readPage(date, null, 2, ['gift'])
+    assert.deepEqual(
+      first.events.map((event) => event.text),
+      ['礼物 5', '礼物 9'],
+    )
+    assert.equal(first.hasMore, true)
+    assert.equal(first.nextBefore, base + 5000)
+
+    const second = await reopened.readPage(date, first.nextBefore, 2, ['gift'])
+    assert.deepEqual(second.events.map((event) => event.text), ['礼物 1'])
+    assert.equal(second.hasMore, false)
+
+    const empty = await reopened.readPage(date, null, 2, ['superchat'])
+    assert.deepEqual(empty.events, [])
+    assert.equal(empty.hasMore, false)
+    assert.equal(empty.nextBefore, null)
+
+    // 不传类型时保持原有全量行为
+    const all = await reopened.readPage(date, null, 2)
+    assert.deepEqual(all.events.map((event) => event.text), ['弹幕 8', '礼物 9'])
+    assert.equal(all.hasMore, true)
+  })
+})
+
 test('按日统计类型真实条数，首次扫描后按增量维护', async () => {
   await withTempDir(async (dir) => {
     const roomDir = path.join(dir, 'room')

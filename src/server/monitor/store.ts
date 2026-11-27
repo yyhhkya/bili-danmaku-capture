@@ -4,7 +4,7 @@ import path from 'node:path'
 import readline from 'node:readline'
 import type { Response } from 'express'
 
-import type { EventTypeCounts, NormalizedEvent } from '../../shared/types.js'
+import type { EventType, EventTypeCounts, NormalizedEvent } from '../../shared/types.js'
 import { shanghaiDateKey, shanghaiDateTime } from '../../shared/time.js'
 import { coinsToYuan } from '../../shared/pricing.js'
 import type { Logger } from '../logger.js'
@@ -13,7 +13,7 @@ const MAX_TAIL_BYTES = 8 * 1024 * 1024
 const FLUSH_INTERVAL_MS = 200
 const FLUSH_BATCH = 200
 
-const EVENT_TYPES: NormalizedEvent['type'][] = [
+export const EVENT_TYPES: NormalizedEvent['type'][] = [
   'danmaku',
   'superchat',
   'gift',
@@ -242,12 +242,15 @@ export class JsonlStore {
   /**
    * 按时间游标反向翻页：返回严格早于 beforeTs 的最近 limit 条记录。
    * 从文件尾部向前扩窗读取，游标翻页不依赖一次读完整天。
+   * types 非空时只返回这些类型，翻页与 hasMore 都按筛选后的记录计算。
    */
   async readPage(
     date: string,
     beforeTs: number | null,
     limit: number,
+    types?: readonly EventType[],
   ): Promise<HistoryPage> {
+    const allowed = types && types.length > 0 ? new Set<EventType>(types) : null
     const file = this.filePath(date)
     let stat: fs.Stats
     try {
@@ -280,7 +283,10 @@ export class JsonlStore {
       const candidates = lines.filter((line) => {
         const ts = readLineTs(line)
         if (ts === null) return false
-        return beforeTs === null || ts < beforeTs
+        if (beforeTs !== null && ts >= beforeTs) return false
+        if (!allowed) return true
+        const type = readLineType(line)
+        return type !== null && allowed.has(type)
       })
 
       if (candidates.length > limit || start === 0 || size >= MAX_TAIL_BYTES) {

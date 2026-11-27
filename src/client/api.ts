@@ -1,5 +1,6 @@
 import type {
   ApiErrorBody,
+  EventType,
   RoomCountsResponse,
   RoomDatesResponse,
   RoomHistoryResponse,
@@ -76,10 +77,12 @@ export function fetchHistory(
   date?: string,
   limit = 200,
   before: number | null = null,
+  types?: readonly EventType[],
 ): Promise<RoomHistoryResponse> {
   const params = new URLSearchParams({ limit: String(limit) })
   if (date) params.set('date', date)
   if (before !== null) params.set('before', String(before))
+  if (types && types.length > 0) params.set('types', types.join(','))
   return apiFetch<RoomHistoryResponse>(`/api/rooms/${roomId}/history?${params.toString()}`)
 }
 

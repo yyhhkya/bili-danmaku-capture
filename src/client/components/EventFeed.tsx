@@ -16,6 +16,8 @@ interface Props {
   hasMore: boolean
   loadingEarlier: boolean
   onLoadEarlier: () => void
+  /** 当前是否有类型或关键词筛选 */
+  filterActive: boolean
 }
 
 function FeedSkeleton() {
@@ -49,6 +51,7 @@ export function EventFeed({
   hasMore,
   loadingEarlier,
   onLoadEarlier,
+  filterActive,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [autoScroll, setAutoScroll] = useState(true)
@@ -147,15 +150,31 @@ export function EventFeed({
                 )}
               </span>
               <p className="mt-3 text-sm text-zinc-400">
-                {view === 'history' ? '这一天还没有落盘记录' : '等待第一条事件'}
+                {filterActive
+                  ? '当前筛选下没有事件'
+                  : view === 'history'
+                    ? '这一天还没有落盘记录'
+                    : '等待第一条事件'}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
-                {view === 'history'
-                  ? '切换日期，或回到实时视图继续接收。'
-                  : roomId
-                    ? '连接建立后，弹幕、醒目留言与礼物会出现在这里。'
-                    : '先在左侧选择或添加一个直播间。'}
+                {filterActive
+                  ? '换一个类型或关键词，或继续加载更早的记录。'
+                  : view === 'history'
+                    ? '切换日期，或回到实时视图继续接收。'
+                    : roomId
+                      ? '连接建立后，弹幕、醒目留言与礼物会出现在这里。'
+                      : '先在左侧选择或添加一个直播间。'}
               </p>
+              {hasMore ? (
+                <button
+                  type="button"
+                  onClick={onLoadEarlier}
+                  disabled={loadingEarlier}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] text-zinc-400 transition-colors hover:border-line-strong hover:text-zinc-100 disabled:opacity-50"
+                >
+                  {loadingEarlier ? '正在加载…' : '加载更早的事件'}
+                </button>
+              ) : null}
             </div>
           </div>
         ) : (

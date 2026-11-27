@@ -1,7 +1,13 @@
 import path from 'node:path'
 import type { Response } from 'express'
 
-import type { EventEmoticon, EventTypeCounts, NormalizedEvent, RoomSummary } from '../../shared/types.js'
+import type {
+  EventEmoticon,
+  EventType,
+  EventTypeCounts,
+  NormalizedEvent,
+  RoomSummary,
+} from '../../shared/types.js'
 import { shanghaiDateKey } from '../../shared/time.js'
 import type { BiliAccount } from '../bili/account.js'
 import {
@@ -426,6 +432,7 @@ export class RoomManager {
     date = shanghaiDateKey(),
     limit = 200,
     before: number | null = null,
+    types?: readonly EventType[],
   ): Promise<HistoryPage> {
     const runtime = this.rooms.get(roomId)
     if (!runtime) throw new RoomError('ROOM_NOT_FOUND', '直播间不在监控列表中')
@@ -433,6 +440,7 @@ export class RoomManager {
       date,
       before,
       Math.min(Math.max(limit, 1), 500),
+      types,
     )
     // 落盘时未解析的表情，用当前字典补齐后再回给前端。
     for (const event of page.events) fillEventEmoticons(event, runtime.emoticons)
