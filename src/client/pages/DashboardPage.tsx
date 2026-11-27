@@ -387,7 +387,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
               弹幕监控
             </p>
             <p className="hidden truncate font-mono text-[10px] text-zinc-600 sm:block">
-              {selectedRoom ? selectedRoom.title : 'bili-danmaku-capture'}
+              {selectedRoom ? selectedRoom.uname || selectedRoom.title : 'bili-danmaku-capture'}
             </p>
           </div>
           {connection !== 'open' ? (

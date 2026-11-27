@@ -96,7 +96,7 @@ export function RoomSidebar({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="min-w-0 truncate text-[13px] font-medium text-zinc-200">
-                        {room.title}
+                        {room.uname || '未知主播'}
                       </span>
                       <span
                         className={`size-1.5 shrink-0 rounded-full ${DOT_CLASS[live.tone]}`}
@@ -104,7 +104,7 @@ export function RoomSidebar({
                       />
                     </div>
                     <p className="mt-0.5 truncate text-[11px] text-zinc-500">
-                      {room.uname || '未知主播'}
+                      {room.title}
                       {room.areaName ? ` · ${room.areaName}` : ''}
                     </p>
                     <div className="mt-1.5 flex items-center gap-2.5 font-mono text-[10px] text-zinc-600">

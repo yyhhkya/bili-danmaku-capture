@@ -113,7 +113,7 @@ export function RoomHeader({ room, onReconnect, onRemove }: Props) {
             className={`size-1.5 shrink-0 rounded-full ${DOT_CLASS[connection.tone] ?? DOT_CLASS.muted}`}
           />
           <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-zinc-200">
-            {room.title}
+            {room.uname || '未知主播'}
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-zinc-500">
             {open ? '收起' : '详情'}
@@ -171,10 +171,10 @@ export function RoomHeader({ room, onReconnect, onRemove }: Props) {
           </div>
 
           <h2 className="mt-1.5 hidden max-w-3xl truncate text-base font-semibold tracking-tight text-zinc-100 sm:mt-2 sm:block sm:text-lg">
-            {room.title}
+            {room.uname || '未知主播'}
           </h2>
           <p className="mt-0.5 truncate text-[11px] text-zinc-500 sm:mt-1 sm:text-xs">
-            {room.uname || '未知主播'}
+            {room.title}
             {room.areaName ? ` · ${room.areaName}` : ''}
           </p>
         </div>
