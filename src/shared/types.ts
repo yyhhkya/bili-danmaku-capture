@@ -86,6 +86,10 @@ export interface NormalizedEvent {
   user: EventUser
   text: string
   color?: string
+  /**
+   * 金额：礼物为金瓜子总额（100 金瓜子 = 1 电池 = 0.1 元），
+   * 醒目留言与上舰为元；银瓜子礼物不带金额。
+   */
   price?: number
   emoticons?: Record<string, EventEmoticon>
   /** 直播消息里的 upower/装扮表情唯一标识，用于补齐图片地址 */

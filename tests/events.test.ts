@@ -163,6 +163,28 @@ test('归一化礼物与上舰', () => {
   assert.equal(guard.user.guardLevel, 3)
 })
 
+test('银瓜子礼物不记录金额', () => {
+  const gift = normalizeMessage(
+    {
+      cmd: 'SEND_GIFT',
+      data: {
+        uid: 6,
+        uname: '王五',
+        giftName: '小心心',
+        num: 5,
+        price: 0,
+        total_coin: 500,
+        coin_type: 'silver',
+        timestamp: 1_700_000_002,
+      },
+    },
+    { roomId, receivedAt },
+  )
+  assert.ok(gift)
+  assert.equal(gift.type, 'gift')
+  assert.equal(gift.price, undefined)
+})
+
 test('归一化 SEND_GIFT_V2 礼物', () => {
   // 真实抓包样本：粉丝团灯牌 ×10，单枚 100 金瓜子。
   const pb =

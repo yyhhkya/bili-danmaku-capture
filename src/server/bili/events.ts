@@ -212,6 +212,9 @@ function normalizeGift(payload: Rec, ctx: Context): NormalizedEvent | null {
   const count = Math.max(1, asNumber(data.num, 1))
   const giftName = pickString(data.giftName, data.gift_name) || '礼物'
   const medalInfo = asRecord(data.medal_info)
+  // 银瓜子礼物（免费礼物）不代表电池价值，不记录金额
+  const isSilver = asString(data.coin_type) === 'silver'
+  const totalCoin = asNumber(data.total_coin, asNumber(data.price) * count)
 
   return baseEvent(
     ctx,
@@ -226,7 +229,7 @@ function normalizeGift(payload: Rec, ctx: Context): NormalizedEvent | null {
     `投喂 ${giftName} ×${count}`,
     {
       ts: secondsToMs(data.timestamp) || ctx.receivedAt,
-      price: asNumber(data.total_coin, asNumber(data.price) * count),
+      price: isSilver ? undefined : totalCoin,
       extra: { giftName, num: count },
     },
   )
@@ -253,7 +256,7 @@ function normalizeGiftV2(payload: Rec, ctx: Context): NormalizedEvent | null {
     `投喂 ${giftName} ×${gift.num}`,
     {
       ts: secondsToMs(gift.timestampSec) || ctx.receivedAt,
-      price: gift.totalCoin,
+      price: gift.coinType === 'silver' ? undefined : gift.totalCoin,
       extra: { giftName, num: gift.num },
     },
   )

@@ -1,4 +1,5 @@
 import type { RoomConnectionState } from '../../shared/types.js'
+import { coinsToBattery } from '../../shared/pricing.js'
 
 export function formatCount(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0'
@@ -10,6 +11,13 @@ export function formatCount(value: number): string {
 export function formatPrice(value: number | undefined): string | null {
   if (value === undefined || !Number.isFinite(value) || value <= 0) return null
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
+}
+
+/** 礼物以金瓜子记账，界面按 B 站习惯折算成电池：100 金瓜子 = 1 电池。 */
+export function formatBattery(coins: number | undefined): string | null {
+  if (coins === undefined || !Number.isFinite(coins) || coins <= 0) return null
+  const value = Number(coinsToBattery(coins).toFixed(2))
+  return `${value} 电池`
 }
 
 export function guardName(level: number): string | null {
