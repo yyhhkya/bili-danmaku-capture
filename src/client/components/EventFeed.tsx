@@ -99,9 +99,14 @@ export function EventFeed({
 
   async function scrollToTop() {
     await onJumpToStart()
-    const element = containerRef.current
-    if (element) element.scrollTop = 0
-    setShowScrollTop(false)
+    // 等 React 把补入的更早事件提交到 DOM 后再滚，否则滚动锚定会把视口拉回原处
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const element = containerRef.current
+        if (element) element.scrollTop = 0
+        setShowScrollTop(false)
+      })
+    })
   }
 
   return (
