@@ -161,7 +161,7 @@ export interface RoomRankItem {
   uid: number
   uname: string
   face: string
-  /** 贡献值 */
+  /** 贡献值；在线榜里通常为 0 */
   score: number
   guardLevel: number
   medalName?: string

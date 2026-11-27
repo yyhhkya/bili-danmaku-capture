@@ -13,7 +13,7 @@ export interface OnlineRankState {
 }
 
 /**
- * 高能榜数据：选中房间时静默预取一次，之后每分钟刷新，
+ * 在线榜数据：选中房间时静默预取一次，之后每分钟刷新，
  * 打开弹层时再主动刷新，保证「在线」气泡一出现就有数字。
  */
 export function useOnlineRank(roomId: number): OnlineRankState {

@@ -455,7 +455,7 @@ export class RoomManager {
     return runtime.store.listDates()
   }
 
-  /** 在线榜：走 getOnlineGoldRank，每次请求都实时取，不做服务端缓存。 */
+  /** 在线榜：走 queryContributionRank 的 online_rank，每次请求都实时取，不做服务端缓存。 */
   async onlineRank(
     roomId: number,
     page = 1,

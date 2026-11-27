@@ -65,8 +65,8 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric', rank
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="查看高能榜"
-        title="查看高能榜"
+        aria-label="查看在线榜"
+        title="查看在线榜"
         className={`inline-flex items-center gap-1 rounded-full border border-line bg-ink-850 font-mono text-zinc-200 transition-colors hover:border-line-strong hover:text-zinc-100 active:scale-[0.98] ${
           variant === 'metric' ? 'mt-1 px-2.5 py-0.5 text-sm' : 'px-2 py-0.5 text-sm'
         }`}
@@ -82,11 +82,11 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric', rank
       {open ? (
         <div
           role="dialog"
-          aria-label="高能榜"
+          aria-label="在线榜"
           className="absolute left-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-ink-900 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)]"
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
-            <span className="text-[11px] text-zinc-300">高能榜</span>
+            <span className="text-[11px] text-zinc-300">在线榜</span>
             <span className="font-mono text-[10px] text-zinc-600">
               {count !== null ? `${formatCount(count)} 人在线` : '在线人数未公开'}
             </span>
@@ -107,9 +107,9 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric', rank
             </div>
           ) : items.length === 0 ? (
             <div className="px-3 py-5 text-center">
-              <p className="text-[11px] text-zinc-600">暂无高能榜数据</p>
+              <p className="text-[11px] text-zinc-600">暂无在线榜数据</p>
               <p className="mt-1 text-[10px] leading-relaxed text-zinc-700">
-                高能榜按贡献计，没人打赏时为空；按观看时长的在线榜仅 B 站 App 可见。
+                在线榜按观看活跃度排序，房间刚开播或无人观看时为空。
               </p>
             </div>
           ) : (

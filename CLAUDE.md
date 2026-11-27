@@ -121,7 +121,7 @@ npm run ws-probe -- 6 20     # 验证 WebSocket 鉴权、订阅与推送
 ## 直播指标口径
 
 - **在线用户**：WebSocket `ONLINE_RANK_COUNT.online_count`，可能被房间隐藏或封顶；未收到时显示 `—`。
-- **高能榜**：点击「在线」气泡拉取 `getOnlineGoldRank`（`roomId`、`ruid`、`page`、`pageSize`），即按贡献计的榜单；选中房间时预取一次、之后每分钟刷新，打开弹层会再实时请求，服务端不缓存。榜单为空时提示「暂无高能榜数据」。B 站 App 的「在线榜」按观看时长排序、只走 App 接口，本项目不提供。
+- **在线榜**：点击「在线」气泡拉取 `queryContributionRank`（`ruid`、`room_id`、`page`、`page_size`、`type=online_rank`、`switch=contribution_rank`、`platform=web`），返回正在观看的观众，按活跃度排序；选中房间时预取一次、之后每分钟刷新，打开弹层会再实时请求，服务端不缓存。榜单为空时提示「暂无在线榜数据」。旧的 `getOnlineGoldRank` 只含打赏贡献，和网页「在线榜」不是同一份数据，不要再用。日榜、周榜、月榜同一接口换 `type`，本项目暂不展示。
 - **看过人数**：`WATCHED_CHANGE.num` 或 `getInfoByRoom.watched_show.num`。
 - 界面不展示人气。`get_info.online` 是热度值，心跳 op3 在部分房间会返回 `1`，二者都不可当作在线人数。
 
