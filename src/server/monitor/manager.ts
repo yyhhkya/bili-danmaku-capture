@@ -9,7 +9,6 @@ import type {
   RoomSummary,
 } from '../../shared/types.js'
 import { shanghaiDateKey } from '../../shared/time.js'
-import type { BiliAccount } from '../bili/account.js'
 import {
   fetchRecentEmoticons,
   fetchRoomEmoticonPackages,
@@ -62,7 +61,8 @@ interface Runtime {
 export interface RoomManagerDeps {
   config: AppConfig
   http: BiliHttp
-  account: BiliAccount
+  /** 弹幕连接专用匿名 HTTP，不携带登录 Cookie，避免以项目账号身份进入直播间 */
+  danmakuHttp: BiliHttp
   logger: Logger
   onAuthFailure?: () => void
 }
@@ -173,8 +173,9 @@ export class RoomManager {
 
     let runtime!: Runtime
     const client = new LiveDanmakuClient(summary.roomId, {
-      fetchEndpoint: (roomId) => fetchDanmuEndpoint(this.deps.http, roomId),
-      getUid: () => this.deps.account.getUid(),
+      fetchEndpoint: (roomId) => fetchDanmuEndpoint(this.deps.danmakuHttp, roomId),
+      // 匿名 uid：不用登录账号连接，登录 Cookie 只走只读 HTTP 接口
+      getUid: () => 0,
       onEvent: (event) => this.onEvent(runtime, event),
       onOnlineCount: (value) => {
         runtime.summary.onlineUsers = value
