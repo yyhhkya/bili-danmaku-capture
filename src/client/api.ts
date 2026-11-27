@@ -4,6 +4,7 @@ import type {
   RoomCountsResponse,
   RoomDatesResponse,
   RoomHistoryResponse,
+  RoomRankResponse,
   RoomSummary,
 } from '../shared/types.js'
 
@@ -93,6 +94,11 @@ export function fetchDates(roomId: number): Promise<RoomDatesResponse> {
 export function fetchCounts(roomId: number, date?: string): Promise<RoomCountsResponse> {
   const query = date ? `?date=${encodeURIComponent(date)}` : ''
   return apiFetch<RoomCountsResponse>(`/api/rooms/${roomId}/counts${query}`)
+}
+
+export function fetchRank(roomId: number, page = 1, pageSize = 20): Promise<RoomRankResponse> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  return apiFetch<RoomRankResponse>(`/api/rooms/${roomId}/rank?${params.toString()}`)
 }
 
 export function exportHref(roomId: number, date?: string): string {

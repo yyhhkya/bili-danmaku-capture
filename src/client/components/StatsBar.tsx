@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { NormalizedEvent, RoomSummary } from '../../shared/types.js'
 import { shanghaiTime } from '../../shared/time.js'
 import { formatCount } from '../lib/format.js'
+import { OnlineRankBubble } from './OnlineRankBubble.js'
 
 interface Props {
   room: RoomSummary
@@ -92,24 +93,28 @@ export function StatsBar({ room, events }: Props) {
 
   return (
     <div className="flex shrink-0 flex-col border-b border-line sm:block">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-controls="stats-metrics"
-        className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-ink-900/60 sm:hidden"
-      >
-        <span className="flex min-w-0 items-baseline gap-1.5">
+      <div className="flex w-full items-center justify-between gap-3 px-4 py-2 sm:hidden">
+        <span className="flex min-w-0 items-center gap-1.5">
           <span className="text-[10px] text-zinc-600">在线</span>
-          <span className="font-mono text-sm text-zinc-200">{metrics[0]?.value}</span>
+          <OnlineRankBubble
+            roomId={room.roomId}
+            onlineUsers={room.onlineUsers}
+            variant="compact"
+          />
           <span className="ml-2 text-[10px] text-zinc-600">看过</span>
           <span className="font-mono text-sm text-zinc-200">{metrics[1]?.value}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-zinc-500">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls="stats-metrics"
+          className="inline-flex shrink-0 items-center gap-1 text-[10px] text-zinc-500 transition-colors hover:text-zinc-300"
+        >
           {open ? '收起' : '展开'}
           {open ? <CaretUp size={10} weight="bold" /> : <CaretDown size={10} weight="bold" />}
-        </span>
-      </button>
+        </button>
+      </div>
       <div className="flex items-stretch">
         <div
           id="stats-metrics"
@@ -118,7 +123,11 @@ export function StatsBar({ room, events }: Props) {
           {metrics.map((metric) => (
             <div key={metric.label} className="px-4 py-3">
               <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-600">{metric.label}</p>
-              <p className="mt-1 font-mono text-base text-zinc-200">{metric.value}</p>
+              {metric.label === '在线' ? (
+                <OnlineRankBubble roomId={room.roomId} onlineUsers={room.onlineUsers} />
+              ) : (
+                <p className="mt-1 font-mono text-base text-zinc-200">{metric.value}</p>
+              )}
             </div>
           ))}
         </div>

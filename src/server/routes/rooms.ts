@@ -5,6 +5,7 @@ import type {
   RoomCountsResponse,
   RoomDatesResponse,
   RoomHistoryResponse,
+  RoomRankResponse,
 } from '../../shared/types.js'
 import { parseRoomIdInput } from '../../shared/rooms.js'
 import { shanghaiDateKey } from '../../shared/time.js'
@@ -161,6 +162,33 @@ export function createRoomsRouter(manager: RoomManager, logger: Logger): Router 
       res.json(body)
     } catch (error) {
       handleError(res, error, logger, '读取历史弹幕失败')
+    }
+  })
+
+  router.get('/:roomId/rank', async (req, res) => {
+    const roomId = roomIdFromParam(req.params.roomId)
+    if (!roomId) {
+      fail(res, 400, 'INVALID_ROOM', '房间号不合法')
+      return
+    }
+    const page = Number(req.query.page) || 1
+    const pageSize = Number(req.query.pageSize) || 20
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(pageSize) ||
+      pageSize < 1 ||
+      pageSize > 50
+    ) {
+      fail(res, 400, 'INVALID_PAGE', '分页参数不合法')
+      return
+    }
+    try {
+      const rank = await manager.onlineRank(roomId, page, pageSize)
+      const body: RoomRankResponse = { roomId, ...rank }
+      res.json(body)
+    } catch (error) {
+      handleError(res, error, logger, '读取在线榜失败')
     }
   })
 

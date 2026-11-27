@@ -24,6 +24,7 @@ import {
   type AnchorInfo,
   type RoomInfo,
 } from '../bili/room.js'
+import { fetchOnlineRank, type OnlineRankPage } from '../bili/rank.js'
 import type { AppConfig } from '../config.js'
 import type { Logger } from '../logger.js'
 import { EmoteStore } from './emote-store.js'
@@ -31,6 +32,8 @@ import { JsonlStore, RoomRepository, type HistoryPage, type StoredRoom } from '.
 
 const PACKAGE_REFRESH_MS = 15 * 60_000
 const EMOTE_TOKEN_PATTERN = /\[[^[\]]{1,64}\]/g
+/** 在线榜缓存时长，避免反复打开弹层就重复请求 */
+const RANK_CACHE_MS = 20_000
 
 export type RoomErrorCode = 'INVALID_ROOM' | 'ROOM_LIMIT' | 'ROOM_EXISTS' | 'ROOM_NOT_FOUND'
 
@@ -73,6 +76,7 @@ function delay(ms: number): Promise<void> {
 export class RoomManager {
   private readonly rooms = new Map<number, Runtime>()
   private readonly statusSubscribers = new Set<(rooms: RoomSummary[]) => void>()
+  private readonly rankCache = new Map<string, { at: number; data: OnlineRankPage }>()
   private readonly repo: RoomRepository
   private readonly emoteStore: EmoteStore
   private pollTimer: NodeJS.Timeout | null = null
@@ -148,6 +152,7 @@ export class RoomManager {
       roomId: resolvedRealId,
       inputRoomId,
       shortId: info?.shortId ?? 0,
+      anchorUid: anchor?.uid ?? info?.anchorUid ?? 0,
       title: info?.title ?? fallback?.title ?? `直播间 ${resolvedRealId}`,
       uname: anchor?.uname || fallback?.uname || '',
       face: anchor?.face ?? '',
@@ -453,6 +458,44 @@ export class RoomManager {
     return runtime.store.listDates()
   }
 
+  /** 在线榜：走 getOnlineGoldRank，20 秒内复用缓存，避免反复打开弹层就重复请求。 */
+  async onlineRank(
+    roomId: number,
+    page = 1,
+    pageSize = 20,
+  ): Promise<OnlineRankPage & { page: number; pageSize: number; hasMore: boolean }> {
+    const runtime = this.rooms.get(roomId)
+    if (!runtime) throw new RoomError('ROOM_NOT_FOUND', '直播间不在监控列表中')
+    const safePage = Math.min(Math.max(Math.trunc(page) || 1, 1), 50)
+    const safeSize = Math.min(Math.max(Math.trunc(pageSize) || 20, 1), 50)
+    const key = `${roomId}:${safePage}:${safeSize}`
+    const cached = this.rankCache.get(key)
+    if (cached && Date.now() - cached.at < RANK_CACHE_MS) {
+      return {
+        ...cached.data,
+        page: safePage,
+        pageSize: safeSize,
+        hasMore: cached.data.items.length >= safeSize,
+      }
+    }
+
+    const anchorUid = await this.resolveAnchorUid(runtime)
+    const data = await fetchOnlineRank(this.deps.http, runtime.summary.roomId, anchorUid, safePage, safeSize)
+    if (this.rankCache.size > 50) this.rankCache.clear()
+    this.rankCache.set(key, { at: Date.now(), data })
+    return { ...data, page: safePage, pageSize: safeSize, hasMore: data.items.length >= safeSize }
+  }
+
+  private async resolveAnchorUid(runtime: Runtime): Promise<number> {
+    if (runtime.summary.anchorUid > 0) return runtime.summary.anchorUid
+    const info = await fetchRoomInfo(this.deps.http, runtime.summary.inputRoomId)
+    runtime.summary.anchorUid = info.anchorUid
+    if (info.anchorUid <= 0) {
+      throw new RoomError('INVALID_ROOM', '缺少主播 uid，无法读取在线榜')
+    }
+    return info.anchorUid
+  }
+
   async counts(roomId: number, date = shanghaiDateKey()): Promise<EventTypeCounts> {
     const runtime = this.rooms.get(roomId)
     if (!runtime) throw new RoomError('ROOM_NOT_FOUND', '直播间不在监控列表中')
@@ -484,6 +527,7 @@ export class RoomManager {
         runtime.summary.cover = info.cover
         runtime.summary.areaName = info.areaName
         runtime.summary.shortId = info.shortId
+        if (info.anchorUid > 0) runtime.summary.anchorUid = info.anchorUid
         if (!runtime.summary.uname) {
           const anchor = await fetchAnchorInfo(this.deps.http, info.realRoomId)
           if (anchor) {

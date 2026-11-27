@@ -116,6 +116,8 @@ export interface RoomSummary {
   roomId: number
   inputRoomId: number
   shortId: number
+  /** 主播 uid，查询在线榜等接口时需要 */
+  anchorUid: number
   title: string
   uname: string
   face: string
@@ -151,5 +153,28 @@ export interface RoomHistoryResponse {
 
 export interface RoomDatesResponse {
   dates: Array<{ date: string; size: number }>
+}
+
+/** 在线榜里的单个观众 */
+export interface RoomRankItem {
+  rank: number
+  uid: number
+  uname: string
+  face: string
+  /** 贡献值 */
+  score: number
+  guardLevel: number
+  medalName?: string
+  medalLevel?: number
+}
+
+export interface RoomRankResponse {
+  roomId: number
+  /** 接口返回的在线观众数；房间隐藏该数据时为 null */
+  onlineNum: number | null
+  items: RoomRankItem[]
+  page: number
+  pageSize: number
+  hasMore: boolean
 }
 
