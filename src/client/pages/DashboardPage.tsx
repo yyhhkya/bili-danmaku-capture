@@ -1,6 +1,6 @@
 import { Broadcast, List, SignOut, X } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { EventType, EventTypeCounts, NormalizedEvent, RoomSummary } from '../../shared/types.js'
 import { shanghaiDateKey } from '../../shared/time.js'
@@ -32,6 +32,10 @@ import { useRoomFeed } from '../hooks/useRoomFeed.js'
 const ALL_TYPES: EventType[] = ['danmaku', 'superchat', 'gift', 'guard', 'enter', 'follow']
 /** 懒加载每次补页条数 */
 const PAGE_SIZE = 200
+/** 一键回到当天开头时每页抓取更多，减少往返次数 */
+const JUMP_PAGE_SIZE = 500
+/** 一次跳转最多抓取的页数，避免超大房间把整天读进内存 */
+const JUMP_MAX_PAGES = 20
 /** 实时视图刷新服务端计数的间隔 */
 const COUNTS_REFRESH_MS = 5_000
 
@@ -76,6 +80,9 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   const [historyEarlierLoading, setHistoryEarlierLoading] = useState(false)
   // 服务端按日统计的真实条数，与已加载的事件量无关
   const [typeCounts, setTypeCounts] = useState<EventTypeCounts | null>(null)
+  // 一键回到当天开头时的加载态；token 用于切换房间/筛选后作废旧请求
+  const [jumpLoading, setJumpLoading] = useState(false)
+  const jumpTokenRef = useRef(0)
 
   // 实时视图里向上翻看时补入的更早事件；与实时流分开存放，避免被缓冲区裁掉。
   const [liveEarlier, setLiveEarlier] = useState<NormalizedEvent[]>([])
@@ -151,6 +158,8 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   useEffect(() => {
     if (selectedId === null) return
     let cancelled = false
+    jumpTokenRef.current += 1
+    setJumpLoading(false)
     setLiveEarlier([])
     setLiveCursor(null)
     setLiveHasMore(false)
@@ -199,6 +208,8 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   useEffect(() => {
     if (view !== 'history' || selectedId === null) return
     let cancelled = false
+    jumpTokenRef.current += 1
+    setJumpLoading(false)
     setHistoryLoading(true)
     setHistoryEarlierLoading(false)
     setHistoryCursor(null)
@@ -246,6 +257,58 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
       .catch(() => undefined)
       .finally(() => setHistoryEarlierLoading(false))
   }, [selectedId, historyHasMore, historyEarlierLoading, historyCursor, historyDate, typeFilter])
+
+  /**
+   * 「回到顶部」直接翻到当天最早一条：连续向前补页直到没有更早记录，
+   * 再交由 EventFeed 把视图滚到最顶。大房间最多补 JUMP_MAX_PAGES 页。
+   */
+  const jumpToStart = useCallback(async () => {
+    if (selectedId === null || jumpLoading) return
+    const token = ++jumpTokenRef.current
+    setJumpLoading(true)
+    const isHistory = view === 'history'
+    try {
+      let cursor = isHistory ? historyCursor : liveCursor
+      let more = isHistory ? historyHasMore : liveHasMore
+      let collected = isHistory ? historyEvents : liveEarlier
+      let pages = 0
+      while (more && pages < JUMP_MAX_PAGES) {
+        const result = isHistory
+          ? await fetchHistory(selectedId, historyDate, JUMP_PAGE_SIZE, cursor, typeFilter)
+          : await fetchHistory(selectedId, undefined, JUMP_PAGE_SIZE, cursor, typeFilter)
+        if (token !== jumpTokenRef.current) return
+        collected = dedupeById([...result.events, ...collected])
+        cursor = result.nextBefore
+        more = result.hasMore && result.events.length > 0
+        pages += 1
+      }
+      if (isHistory) {
+        setHistoryEvents(collected)
+        setHistoryCursor(cursor)
+        setHistoryHasMore(more)
+      } else {
+        setLiveEarlier(collected)
+        setLiveCursor(cursor)
+        setLiveHasMore(more)
+      }
+    } catch {
+      // 中途失败保留已加载的部分，用户仍可继续上滑补页
+    } finally {
+      if (token === jumpTokenRef.current) setJumpLoading(false)
+    }
+  }, [
+    selectedId,
+    jumpLoading,
+    view,
+    historyDate,
+    typeFilter,
+    historyCursor,
+    historyHasMore,
+    historyEvents,
+    liveCursor,
+    liveHasMore,
+    liveEarlier,
+  ])
 
   const liveFeed = useRoomFeed(selectedId)
   const liveEvents = useMemo(() => {
@@ -476,6 +539,8 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
                 hasMore={view === 'live' ? liveHasMore : historyHasMore}
                 loadingEarlier={view === 'live' ? liveEarlierLoading : historyEarlierLoading}
                 onLoadEarlier={view === 'live' ? loadLiveEarlier : loadHistoryEarlier}
+                onJumpToStart={jumpToStart}
+                jumping={jumpLoading}
                 filterActive={filterActive}
               />
             </>

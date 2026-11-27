@@ -13,6 +13,9 @@ interface Props {
   hasMore: boolean
   loadingEarlier: boolean
   onLoadEarlier: () => void
+  /** 直接加载到当天最早一条，返回 Promise 便于滚动前等待 */
+  onJumpToStart: () => Promise<void>
+  jumping: boolean
   /** 当前是否有类型或关键词筛选 */
   filterActive: boolean
 }
@@ -45,6 +48,8 @@ export function EventFeed({
   hasMore,
   loadingEarlier,
   onLoadEarlier,
+  onJumpToStart,
+  jumping,
   filterActive,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -92,10 +97,11 @@ export function EventFeed({
     if (element) element.scrollTop = element.scrollHeight
   }
 
-  function scrollToTop() {
-    setShowScrollTop(false)
+  async function scrollToTop() {
+    await onJumpToStart()
     const element = containerRef.current
     if (element) element.scrollTop = 0
+    setShowScrollTop(false)
   }
 
   return (
@@ -170,11 +176,12 @@ export function EventFeed({
       {showScrollTop && events.length > 0 ? (
         <button
           type="button"
-          onClick={scrollToTop}
-          className="absolute right-4 top-14 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900 px-3 py-1.5 text-[11px] text-zinc-300 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.9)] transition-colors hover:border-line-strong hover:text-zinc-100 active:scale-[0.98]"
+          onClick={() => void scrollToTop()}
+          disabled={jumping}
+          className="absolute right-4 top-14 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900 px-3 py-1.5 text-[11px] text-zinc-300 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.9)] transition-colors hover:border-line-strong hover:text-zinc-100 active:scale-[0.98] disabled:opacity-60"
         >
-          <ArrowUp size={12} weight="bold" />
-          回到顶部
+          <ArrowUp size={12} weight="bold" className={jumping ? 'animate-pulse' : undefined} />
+          {jumping ? '正在加载当天全部…' : '回到顶部'}
         </button>
       ) : null}
 
