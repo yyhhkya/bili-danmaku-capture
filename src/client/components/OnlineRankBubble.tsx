@@ -106,7 +106,7 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric', rank
               </button>
             </div>
           ) : items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-[11px] text-zinc-600">房间未公开在线榜</p>
+            <p className="px-3 py-6 text-center text-[11px] text-zinc-600">暂无在线榜数据</p>
           ) : (
             <ul className="max-h-[min(60vh,20rem)] divide-y divide-line/50 overflow-y-auto">
               {items.map((item) => (
