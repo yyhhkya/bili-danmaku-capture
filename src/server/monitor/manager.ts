@@ -32,8 +32,6 @@ import { JsonlStore, RoomRepository, type HistoryPage, type StoredRoom } from '.
 
 const PACKAGE_REFRESH_MS = 15 * 60_000
 const EMOTE_TOKEN_PATTERN = /\[[^[\]]{1,64}\]/g
-/** 在线榜缓存时长，避免反复打开弹层就重复请求 */
-const RANK_CACHE_MS = 20_000
 
 export type RoomErrorCode = 'INVALID_ROOM' | 'ROOM_LIMIT' | 'ROOM_EXISTS' | 'ROOM_NOT_FOUND'
 
@@ -76,7 +74,6 @@ function delay(ms: number): Promise<void> {
 export class RoomManager {
   private readonly rooms = new Map<number, Runtime>()
   private readonly statusSubscribers = new Set<(rooms: RoomSummary[]) => void>()
-  private readonly rankCache = new Map<string, { at: number; data: OnlineRankPage }>()
   private readonly repo: RoomRepository
   private readonly emoteStore: EmoteStore
   private pollTimer: NodeJS.Timeout | null = null
@@ -458,7 +455,7 @@ export class RoomManager {
     return runtime.store.listDates()
   }
 
-  /** 在线榜：走 getOnlineGoldRank，20 秒内复用缓存，避免反复打开弹层就重复请求。 */
+  /** 在线榜：走 getOnlineGoldRank，每次请求都实时取，不做服务端缓存。 */
   async onlineRank(
     roomId: number,
     page = 1,
@@ -468,21 +465,14 @@ export class RoomManager {
     if (!runtime) throw new RoomError('ROOM_NOT_FOUND', '直播间不在监控列表中')
     const safePage = Math.min(Math.max(Math.trunc(page) || 1, 1), 50)
     const safeSize = Math.min(Math.max(Math.trunc(pageSize) || 20, 1), 50)
-    const key = `${roomId}:${safePage}:${safeSize}`
-    const cached = this.rankCache.get(key)
-    if (cached && Date.now() - cached.at < RANK_CACHE_MS) {
-      return {
-        ...cached.data,
-        page: safePage,
-        pageSize: safeSize,
-        hasMore: cached.data.items.length >= safeSize,
-      }
-    }
-
     const anchorUid = await this.resolveAnchorUid(runtime)
-    const data = await fetchOnlineRank(this.deps.http, runtime.summary.roomId, anchorUid, safePage, safeSize)
-    if (this.rankCache.size > 50) this.rankCache.clear()
-    this.rankCache.set(key, { at: Date.now(), data })
+    const data = await fetchOnlineRank(
+      this.deps.http,
+      runtime.summary.roomId,
+      anchorUid,
+      safePage,
+      safeSize,
+    )
     return { ...data, page: safePage, pageSize: safeSize, hasMore: data.items.length >= safeSize }
   }
 
