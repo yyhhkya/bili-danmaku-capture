@@ -216,15 +216,22 @@ test('CSV 转义防止公式注入与引号破坏', () => {
   assert.match(row, /'=cmd/)
   assert.match(row, /弹幕/)
 
-  // 礼物按金瓜子记录，导出统一折算成元
+  // 礼物按金瓜子记录，导出统一折算成电池：300 金瓜子 = 3 电池
   const gift: NormalizedEvent = {
     ...makeTypedEvent(1_700_000_000_000, 'gift'),
     text: '投喂 辣条 ×3',
     price: 300,
     extra: { giftName: '辣条', num: 3 },
   }
-  assert.match(eventToCsvRow(gift), /,0\.3,/)
-  assert.match(CSV_HEADER, /金额\(元\)/)
+  assert.match(eventToCsvRow(gift), /,3,/)
+  // 醒目留言按元记录：30 元 = 300 电池
+  const superchat: NormalizedEvent = {
+    ...makeTypedEvent(1_700_000_000_000, 'superchat'),
+    text: '加油',
+    price: 30,
+  }
+  assert.match(eventToCsvRow(superchat), /,300,/)
+  assert.match(CSV_HEADER, /金额\(电池\)/)
 })
 
 test('房间配置原子写入并可读回', async () => {

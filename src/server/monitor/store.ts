@@ -6,7 +6,7 @@ import type { Response } from 'express'
 
 import type { EventType, EventTypeCounts, NormalizedEvent } from '../../shared/types.js'
 import { shanghaiDateKey, shanghaiDateTime } from '../../shared/time.js'
-import { coinsToYuan } from '../../shared/pricing.js'
+import { coinsToBattery, yuanToBattery } from '../../shared/pricing.js'
 import type { Logger } from '../logger.js'
 
 const MAX_TAIL_BYTES = 8 * 1024 * 1024
@@ -76,13 +76,14 @@ export function eventToCsvRow(event: NormalizedEvent): string {
   if (event.extra?.giftName) extraParts.push(`${event.extra.giftName}×${event.extra.num ?? 1}`)
   if (event.extra?.duration) extraParts.push(`${event.extra.duration}秒`)
 
-  // 礼物按金瓜子记账，导出统一折算成元，与醒目留言、上舰一致
-  const amount =
+  // 礼物按金瓜子记账、醒目留言与上舰按元记账，导出统一折算成电池
+  const battery =
     event.price === undefined
-      ? ''
+      ? null
       : event.type === 'gift'
-        ? String(Number(coinsToYuan(event.price).toFixed(3)))
-        : String(event.price)
+        ? coinsToBattery(event.price)
+        : yuanToBattery(event.price)
+  const amount = battery === null ? '' : String(Number(battery.toFixed(2)))
 
   return [
     shanghaiDateTime(event.ts),
@@ -99,7 +100,7 @@ export function eventToCsvRow(event: NormalizedEvent): string {
     .join(',')
 }
 
-export const CSV_HEADER = '时间,类型,用户名,UID,内容,金额(元),粉丝牌,大航海,附加'
+export const CSV_HEADER = '时间,类型,用户名,UID,内容,金额(电池),粉丝牌,大航海,附加'
 
 export function parseEventLine(line: string): NormalizedEvent | null {
   const trimmed = line.trim()

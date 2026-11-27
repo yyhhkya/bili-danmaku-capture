@@ -88,7 +88,8 @@ export interface NormalizedEvent {
   color?: string
   /**
    * 金额：礼物为金瓜子总额（100 金瓜子 = 1 电池 = 0.1 元），
-   * 醒目留言与上舰为元；银瓜子礼物不带金额。
+   * 醒目留言与上舰为元（1 元 = 10 电池）；银瓜子礼物不带金额。
+   * 界面与 CSV 导出统一折算成电池。
    */
   price?: number
   emoticons?: Record<string, EventEmoticon>

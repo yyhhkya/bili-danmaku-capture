@@ -1,5 +1,5 @@
 import type { RoomConnectionState } from '../../shared/types.js'
-import { coinsToBattery } from '../../shared/pricing.js'
+import { coinsToBattery, yuanToBattery } from '../../shared/pricing.js'
 
 export function formatCount(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0'
@@ -8,16 +8,19 @@ export function formatCount(value: number): string {
   return value.toLocaleString('zh-CN')
 }
 
-export function formatPrice(value: number | undefined): string | null {
-  if (value === undefined || !Number.isFinite(value) || value <= 0) return null
-  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+function formatBatteryValue(battery: number | undefined): string | null {
+  if (battery === undefined || !Number.isFinite(battery) || battery <= 0) return null
+  return `${Number(battery.toFixed(2))} 电池`
 }
 
-/** 礼物以金瓜子记账，界面按 B 站习惯折算成电池：100 金瓜子 = 1 电池。 */
-export function formatBattery(coins: number | undefined): string | null {
-  if (coins === undefined || !Number.isFinite(coins) || coins <= 0) return null
-  const value = Number(coinsToBattery(coins).toFixed(2))
-  return `${value} 电池`
+/** 礼物金额以金瓜子记账，按 B 站习惯折算成电池：100 金瓜子 = 1 电池。 */
+export function formatBatteryFromCoins(coins: number | undefined): string | null {
+  return formatBatteryValue(coins === undefined ? undefined : coinsToBattery(coins))
+}
+
+/** 醒目留言、上舰金额以元记账：1 元 = 10 电池。 */
+export function formatBatteryFromYuan(yuan: number | undefined): string | null {
+  return formatBatteryValue(yuan === undefined ? undefined : yuanToBattery(yuan))
 }
 
 export function guardName(level: number): string | null {

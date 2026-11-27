@@ -107,7 +107,7 @@ npm run ws-probe -- 6 20     # 验证 WebSocket 鉴权、订阅与推送
 - `data/<真实房间号>/<YYYY-MM-DD>.jsonl`：每行一个归一化事件；日期固定按 `Asia/Shanghai` 计算；UTF-8、LF、无 BOM。
 - `data/emoticons/<真实房间号>.json`：房间表情字典（token → 图片、宽高、更新时间），原子写入；启动时先加载，再异步刷新。
 - 事件结构见 `src/shared/types.ts`，含 `v`、`id`、`roomId`、`type`、`ts`、`receivedAt`、`user`、`text`、`price`、`emoticons`、`extra`。
-- `price` 单位：礼物为金瓜子总额（100 金瓜子 = 1 电池 = 0.1 元），醒目留言与上舰为元，银瓜子礼物不记金额；界面礼物按电池显示，CSV 的 `金额(元)` 列统一折算成元。换算走 `src/shared/pricing.ts`。
+- `price` 单位：礼物为金瓜子总额（100 金瓜子 = 1 电池 = 0.1 元），醒目留言与上舰为元（1 元 = 10 电池），银瓜子礼物不记金额；界面与 CSV 的 `金额(电池)` 列统一折算成电池。换算走 `src/shared/pricing.ts`。
 - 弹幕表情从 `DANMU_MSG` 的 `extra.emots` 提取，只保留 `*.hdslb.com` 的图片地址并升级为 https；前端按 token 替换为图片，历史记录同样可回显。
 - 房间专属表情走 `GetEmoticons`（`platform=pc&room_id`，Cookie 只读）：房间启动拉取一次、之后每 15 分钟一次，`UP主大表情` 优先于 `房间专属表情` 的同名 token；解析结果与历史弹幕接口学到的 token 一起写入 `data/emoticons/`。
 - 落盘前按字典补齐事件表情；历史读取时对缺失 token 再补一次，因此旧记录也能出图。字典查不到时保留原文。

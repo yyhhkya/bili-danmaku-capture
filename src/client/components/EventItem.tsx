@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react'
 
 import type { NormalizedEvent } from '../../shared/types.js'
 import { shanghaiTime } from '../../shared/time.js'
-import { formatBattery, formatPrice, guardName, readableDanmakuColor } from '../lib/format.js'
+import { formatBatteryFromCoins, formatBatteryFromYuan, guardName, readableDanmakuColor } from '../lib/format.js'
 
 const TYPE_BADGE: Partial<Record<NormalizedEvent['type'], string>> = {
   superchat: '醒目留言',
@@ -65,8 +65,10 @@ export const EventItem = memo(function EventItem({ event }: { event: NormalizedE
   const isGift = event.type === 'gift'
   const isGuard = event.type === 'guard'
   const isPresence = event.type === 'enter' || event.type === 'follow'
-  // 礼物按电池显示（100 金瓜子 = 1 电池），其余金额本身是元
-  const priceLabel = isGift ? formatBattery(event.price) : formatPrice(event.price)
+  // 金额统一折算成电池展示：礼物按金瓜子，醒目留言与上舰按元
+  const priceLabel = isGift
+    ? formatBatteryFromCoins(event.price)
+    : formatBatteryFromYuan(event.price)
 
   const rowClass = isSuperChat
     ? 'border-l-2 border-l-accent bg-accent/[0.05]'
@@ -147,7 +149,7 @@ export const EventItem = memo(function EventItem({ event }: { event: NormalizedE
 
       {priceLabel ? (
         <span className="shrink-0 self-start pt-0.5 font-mono text-[11px] text-accent">
-          {isGift ? priceLabel : `¥${priceLabel}`}
+          {priceLabel}
         </span>
       ) : null}
     </div>
