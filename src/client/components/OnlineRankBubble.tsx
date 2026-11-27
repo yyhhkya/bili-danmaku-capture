@@ -1,8 +1,7 @@
 import { CaretDown } from '@phosphor-icons/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import type { RoomRankResponse } from '../../shared/types.js'
-import { fetchRank } from '../api.js'
+import type { OnlineRankState } from '../hooks/useOnlineRank.js'
 import { formatCount } from '../lib/format.js'
 
 interface Props {
@@ -10,6 +9,7 @@ interface Props {
   onlineUsers: number | null
   /** compact 用于移动端收起条，metric 用于指标网格 */
   variant?: 'compact' | 'metric'
+  rank: OnlineRankState
 }
 
 function RankSkeleton() {
@@ -27,37 +27,12 @@ function RankSkeleton() {
   )
 }
 
-export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric' }: Props) {
+export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric', rank }: Props) {
   const [open, setOpen] = useState(false)
-  const [data, setData] = useState<RoomRankResponse | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const requestRef = useRef(0)
-
-  const load = useCallback(() => {
-    const token = ++requestRef.current
-    setLoading(true)
-    setError(null)
-    fetchRank(roomId)
-      .then((result) => {
-        if (token === requestRef.current) setData(result)
-      })
-      .catch((cause: unknown) => {
-        if (token !== requestRef.current) return
-        setError(cause instanceof Error ? cause.message : '读取在线榜失败')
-      })
-      .finally(() => {
-        if (token === requestRef.current) setLoading(false)
-      })
-  }, [roomId])
 
   useEffect(() => {
     setOpen(false)
-    setData(null)
-    setError(null)
-    setLoading(false)
-    requestRef.current += 1
   }, [roomId])
 
   useEffect(() => {
@@ -76,8 +51,8 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric' }: Pr
     }
   }, [open])
 
-  const count = data?.onlineNum ?? onlineUsers
-  const items = data?.items ?? []
+  const count = rank.data?.onlineNum ?? onlineUsers
+  const items = rank.data?.items ?? []
 
   return (
     <div ref={rootRef} className="relative inline-flex">
@@ -86,7 +61,7 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric' }: Pr
         onClick={() => {
           const next = !open
           setOpen(next)
-          if (next) load()
+          if (next) rank.reload()
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -117,23 +92,21 @@ export function OnlineRankBubble({ roomId, onlineUsers, variant = 'metric' }: Pr
             </span>
           </div>
 
-          {loading && !data ? (
+          {rank.loading && !rank.data ? (
             <RankSkeleton />
-          ) : error ? (
+          ) : rank.error && !rank.data ? (
             <div className="px-3 py-4">
-              <p className="text-[11px] leading-relaxed text-danger">{error}</p>
+              <p className="text-[11px] leading-relaxed text-danger">{rank.error}</p>
               <button
                 type="button"
-                onClick={load}
+                onClick={rank.reload}
                 className="mt-2 rounded-md border border-line px-2 py-1 text-[10px] text-zinc-400 transition-colors hover:border-line-strong hover:text-zinc-100"
               >
                 重试
               </button>
             </div>
           ) : items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-[11px] text-zinc-600">
-              房间未公开在线榜
-            </p>
+            <p className="px-3 py-6 text-center text-[11px] text-zinc-600">房间未公开在线榜</p>
           ) : (
             <ul className="max-h-[min(60vh,20rem)] divide-y divide-line/50 overflow-y-auto">
               {items.map((item) => (

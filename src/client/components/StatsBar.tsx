@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { NormalizedEvent, RoomSummary } from '../../shared/types.js'
 import { shanghaiTime } from '../../shared/time.js'
 import { formatCount } from '../lib/format.js'
+import { useOnlineRank } from '../hooks/useOnlineRank.js'
 import { OnlineRankBubble } from './OnlineRankBubble.js'
 
 interface Props {
@@ -74,6 +75,8 @@ function Sparkline({ events }: { events: NormalizedEvent[] }) {
 export function StatsBar({ room, events }: Props) {
   // 移动端默认收起，避免指标块吃掉半个屏幕。
   const [open, setOpen] = useState(false)
+  // 选中房间时就预取在线榜，气泡不用点开也能显示在线人数
+  const rank = useOnlineRank(room.roomId)
 
   const metrics = [
     {
@@ -100,6 +103,7 @@ export function StatsBar({ room, events }: Props) {
             roomId={room.roomId}
             onlineUsers={room.onlineUsers}
             variant="compact"
+            rank={rank}
           />
           <span className="ml-2 text-[10px] text-zinc-600">看过</span>
           <span className="font-mono text-sm text-zinc-200">{metrics[1]?.value}</span>
@@ -124,7 +128,11 @@ export function StatsBar({ room, events }: Props) {
             <div key={metric.label} className="px-4 py-3">
               <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-600">{metric.label}</p>
               {metric.label === '在线' ? (
-                <OnlineRankBubble roomId={room.roomId} onlineUsers={room.onlineUsers} />
+                <OnlineRankBubble
+                  roomId={room.roomId}
+                  onlineUsers={room.onlineUsers}
+                  rank={rank}
+                />
               ) : (
                 <p className="mt-1 font-mono text-base text-zinc-200">{metric.value}</p>
               )}
