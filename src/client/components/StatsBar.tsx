@@ -99,11 +99,11 @@ export function StatsBar({ room, events }: Props) {
         aria-controls="stats-metrics"
         className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-ink-900/60 sm:hidden"
       >
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="font-mono text-sm text-zinc-200">{metrics[0]?.value}</span>
+        <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="text-[10px] text-zinc-600">在线</span>
-          <span className="ml-2 font-mono text-sm text-zinc-200">{metrics[1]?.value}</span>
-          <span className="text-[10px] text-zinc-600">看过</span>
+          <span className="font-mono text-sm text-zinc-200">{metrics[0]?.value}</span>
+          <span className="ml-2 text-[10px] text-zinc-600">看过</span>
+          <span className="font-mono text-sm text-zinc-200">{metrics[1]?.value}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-zinc-500">
           {open ? '收起' : '展开'}

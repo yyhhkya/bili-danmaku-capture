@@ -57,13 +57,13 @@ export function FilterBar({
   const allActive = activeTypes.size === TYPES.length
 
   return (
-    <div className="shrink-0 border-b border-line px-3 py-2.5 sm:px-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+    <div className="shrink-0 border-b border-line px-3 py-2 sm:px-4 sm:py-2.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={onSelectAll}
-            className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] transition-colors ${
               allActive
                 ? 'border-accent/40 bg-accent-soft text-accent'
                 : 'border-line text-zinc-500 hover:border-line-strong hover:text-zinc-300'
@@ -78,7 +78,7 @@ export function FilterBar({
                 key={type.key}
                 type="button"
                 onClick={() => onToggleType(type.key)}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] transition-colors ${
                   active
                     ? 'border-accent/40 bg-accent-soft text-accent'
                     : 'border-line text-zinc-500 hover:border-line-strong hover:text-zinc-300'
@@ -93,8 +93,8 @@ export function FilterBar({
           })}
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
-          <div className="relative min-w-0 basis-full sm:basis-auto">
+        <div className="flex min-w-0 items-center gap-1.5 sm:shrink-0">
+          <div className="relative min-w-0 flex-1 sm:flex-none">
             <MagnifyingGlass
               size={13}
               weight="regular"
@@ -113,8 +113,9 @@ export function FilterBar({
             type="button"
             onClick={onTogglePause}
             aria-pressed={paused}
+            aria-label={paused ? '继续接收事件' : '暂停接收事件'}
             disabled={pauseDisabled}
-            title={pauseDisabled ? '历史视图不支持暂停' : undefined}
+            title={pauseDisabled ? '历史视图不支持暂停' : paused ? '继续接收' : '暂停接收'}
             className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
               paused
                 ? 'border-warn/40 bg-warn/10 text-warn'
@@ -122,7 +123,9 @@ export function FilterBar({
             }`}
           >
             {paused ? <Play size={12} weight="fill" /> : <Pause size={12} weight="fill" />}
-            {paused ? (unseen > 0 ? `继续 ${unseen}` : '继续') : '暂停'}
+            <span className="hidden sm:inline">
+              {paused ? (unseen > 0 ? `继续 ${unseen}` : '继续') : '暂停'}
+            </span>
           </button>
 
           <div className="flex h-8 shrink-0 overflow-hidden rounded-md border border-line">
