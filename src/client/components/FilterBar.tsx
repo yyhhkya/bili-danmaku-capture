@@ -4,8 +4,6 @@ import {
   ClockCounterClockwise,
   DownloadSimple,
   MagnifyingGlass,
-  Pause,
-  Play,
   Trash,
 } from '@phosphor-icons/react'
 
@@ -19,10 +17,6 @@ interface Props {
   onSelectAll: () => void
   keyword: string
   onKeywordChange: (value: string) => void
-  paused: boolean
-  unseen: number
-  onTogglePause: () => void
-  pauseDisabled?: boolean
   view: 'live' | 'history'
   onViewChange: (view: 'live' | 'history') => void
   onClear: () => void
@@ -45,10 +39,6 @@ export function FilterBar({
   onSelectAll,
   keyword,
   onKeywordChange,
-  paused,
-  unseen,
-  onTogglePause,
-  pauseDisabled = false,
   view,
   onViewChange,
   onClear,
@@ -108,25 +98,6 @@ export function FilterBar({
               className="h-8 w-full rounded-md border border-line bg-ink-850 pl-7 pr-2 text-[11px] text-zinc-200 placeholder:text-zinc-600 focus:border-accent focus:outline-none sm:w-44"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={onTogglePause}
-            aria-pressed={paused}
-            aria-label={paused ? '继续接收事件' : '暂停接收事件'}
-            disabled={pauseDisabled}
-            title={pauseDisabled ? '历史视图不支持暂停' : paused ? '继续接收' : '暂停接收'}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              paused
-                ? 'border-warn/40 bg-warn/10 text-warn'
-                : 'border-line text-zinc-400 hover:border-line-strong hover:text-zinc-100'
-            }`}
-          >
-            {paused ? <Play size={12} weight="fill" /> : <Pause size={12} weight="fill" />}
-            <span className="hidden sm:inline">
-              {paused ? (unseen > 0 ? `继续 ${unseen}` : '继续') : '暂停'}
-            </span>
-          </button>
 
           <div className="flex h-8 shrink-0 overflow-hidden rounded-md border border-line">
             <button

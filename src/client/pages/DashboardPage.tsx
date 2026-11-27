@@ -64,7 +64,6 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
-  const [paused, setPaused] = useState(false)
   const [view, setView] = useState<'live' | 'history'>('live')
   const [activeTypes, setActiveTypes] = useState<Set<EventType>>(new Set(ALL_TYPES))
   const [keyword, setKeyword] = useState('')
@@ -170,7 +169,6 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
   }, [selectedId, typeFilter])
 
   useEffect(() => {
-    setPaused(false)
     setKeyword('')
     setActiveTypes(new Set(ALL_TYPES))
     setSidebarOpen(false)
@@ -249,7 +247,7 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
       .finally(() => setHistoryEarlierLoading(false))
   }, [selectedId, historyHasMore, historyEarlierLoading, historyCursor, historyDate, typeFilter])
 
-  const liveFeed = useRoomFeed(selectedId, paused)
+  const liveFeed = useRoomFeed(selectedId)
   const liveEvents = useMemo(() => {
     if (liveEarlier.length === 0) return liveFeed.events
     const liveIds = new Set(liveFeed.events.map((event) => event.id))
@@ -335,7 +333,6 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
 
   const handleViewChange = useCallback((next: 'live' | 'history') => {
     setView(next)
-    setPaused(false)
   }, [])
 
   const handleClear = useCallback(() => {
@@ -455,10 +452,6 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
                 onSelectAll={() => setActiveTypes(new Set(ALL_TYPES))}
                 keyword={keyword}
                 onKeywordChange={setKeyword}
-                paused={paused}
-                unseen={liveFeed.unseen}
-                onTogglePause={() => setPaused((value) => !value)}
-                pauseDisabled={view === 'history'}
                 view={view}
                 onViewChange={handleViewChange}
                 onClear={handleClear}
@@ -478,9 +471,6 @@ export function DashboardPage({ expiresAt, onLogout }: Props) {
                 roomId={selectedId}
                 view={view}
                 events={filteredEvents}
-                paused={paused && view === 'live'}
-                unseen={liveFeed.unseen}
-                onResume={() => setPaused(false)}
                 historyLoading={view === 'history' && historyLoading}
                 resetKey={resetKey}
                 hasMore={view === 'live' ? liveHasMore : historyHasMore}

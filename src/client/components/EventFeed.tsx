@@ -8,9 +8,6 @@ interface Props {
   roomId: number | null
   view: 'live' | 'history'
   events: NormalizedEvent[]
-  paused: boolean
-  unseen: number
-  onResume: () => void
   historyLoading: boolean
   resetKey: string
   hasMore: boolean
@@ -43,9 +40,6 @@ export function EventFeed({
   roomId,
   view,
   events,
-  paused,
-  unseen,
-  onResume,
   historyLoading,
   resetKey,
   hasMore,
@@ -65,10 +59,10 @@ export function EventFeed({
   }, [resetKey])
 
   useLayoutEffect(() => {
-    if (!autoScroll || paused) return
+    if (!autoScroll) return
     const element = containerRef.current
     if (element) element.scrollTop = element.scrollHeight
-  }, [events, autoScroll, paused, resetKey])
+  }, [events, autoScroll, resetKey])
 
   // 顶部补页后保持视口位置，避免内容跳动到新加载的片段。
   useLayoutEffect(() => {
@@ -114,19 +108,6 @@ export function EventFeed({
         aria-label="弹幕事件流"
         className="feed-scroll h-full overflow-y-auto"
       >
-        {paused ? (
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-warn/20 bg-ink-950/90 px-4 py-2 text-[11px] text-warn backdrop-blur">
-            <span>已暂停 · {unseen} 条新事件</span>
-            <button
-              type="button"
-              onClick={onResume}
-              className="rounded border border-warn/30 px-2 py-0.5 text-[10px] transition-colors hover:bg-warn/10"
-            >
-              继续
-            </button>
-          </div>
-        ) : null}
-
         {!historyLoading && events.length > 0 ? (
           <div className="border-b border-line/60 px-4 py-2 text-center text-[11px] text-zinc-600">
             {loadingEarlier
