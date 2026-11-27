@@ -1,4 +1,4 @@
-import { ArrowDown, Broadcast, ClockCounterClockwise } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Broadcast, ClockCounterClockwise } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { NormalizedEvent } from '../../shared/types.js'
@@ -52,10 +52,12 @@ export function EventFeed({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [autoScroll, setAutoScroll] = useState(true)
+  const [showScrollTop, setShowScrollTop] = useState(false)
   const pendingScrollRef = useRef<{ height: number; top: number } | null>(null)
 
   useEffect(() => {
     setAutoScroll(true)
+    setShowScrollTop(false)
     pendingScrollRef.current = null
   }, [resetKey])
 
@@ -80,6 +82,7 @@ export function EventFeed({
     if (!element) return
     const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80
     setAutoScroll(nearBottom)
+    setShowScrollTop(element.scrollTop > 240)
     if (element.scrollTop < 120 && hasMore && !loadingEarlier) {
       pendingScrollRef.current = { height: element.scrollHeight, top: element.scrollTop }
       onLoadEarlier()
@@ -90,6 +93,12 @@ export function EventFeed({
     setAutoScroll(true)
     const element = containerRef.current
     if (element) element.scrollTop = element.scrollHeight
+  }
+
+  function scrollToTop() {
+    setShowScrollTop(false)
+    const element = containerRef.current
+    if (element) element.scrollTop = 0
   }
 
   return (
@@ -157,6 +166,17 @@ export function EventFeed({
           </div>
         )}
       </div>
+
+      {showScrollTop && events.length > 0 ? (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          className="absolute right-4 top-14 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900 px-3 py-1.5 text-[11px] text-zinc-300 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.9)] transition-colors hover:border-line-strong hover:text-zinc-100 active:scale-[0.98]"
+        >
+          <ArrowUp size={12} weight="bold" />
+          回到顶部
+        </button>
+      ) : null}
 
       {!autoScroll && events.length > 0 ? (
         <button
