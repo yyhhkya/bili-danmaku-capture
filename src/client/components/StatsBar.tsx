@@ -1,3 +1,4 @@
+import { CaretDown, CaretUp } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 
 import type { NormalizedEvent, RoomSummary } from '../../shared/types.js'
@@ -70,6 +71,9 @@ function Sparkline({ events }: { events: NormalizedEvent[] }) {
 }
 
 export function StatsBar({ room, events }: Props) {
+  // 移动端默认收起，避免指标块吃掉半个屏幕。
+  const [open, setOpen] = useState(false)
+
   const metrics = [
     {
       label: '在线',
@@ -87,17 +91,40 @@ export function StatsBar({ room, events }: Props) {
   ]
 
   return (
-    <div className="flex shrink-0 items-stretch border-b border-line">
-      <div className="grid flex-1 grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
-        {metrics.map((metric) => (
-          <div key={metric.label} className="px-4 py-3">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-600">{metric.label}</p>
-            <p className="mt-1 font-mono text-base text-zinc-200">{metric.value}</p>
-          </div>
-        ))}
-      </div>
-      <div className="hidden w-44 shrink-0 border-l border-line px-4 py-3 md:block">
-        <Sparkline events={events} />
+    <div className="flex shrink-0 flex-col border-b border-line sm:block">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls="stats-metrics"
+        className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-ink-900/60 sm:hidden"
+      >
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="font-mono text-sm text-zinc-200">{metrics[0]?.value}</span>
+          <span className="text-[10px] text-zinc-600">在线</span>
+          <span className="ml-2 font-mono text-sm text-zinc-200">{metrics[1]?.value}</span>
+          <span className="text-[10px] text-zinc-600">看过</span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-zinc-500">
+          {open ? '收起' : '展开'}
+          {open ? <CaretUp size={10} weight="bold" /> : <CaretDown size={10} weight="bold" />}
+        </span>
+      </button>
+      <div className="flex items-stretch">
+        <div
+          id="stats-metrics"
+          className={`${open ? 'grid' : 'hidden sm:grid'} flex-1 grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x`}
+        >
+          {metrics.map((metric) => (
+            <div key={metric.label} className="px-4 py-3">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-600">{metric.label}</p>
+              <p className="mt-1 font-mono text-base text-zinc-200">{metric.value}</p>
+            </div>
+          ))}
+        </div>
+        <div className="hidden w-44 shrink-0 border-l border-line px-4 py-3 md:block">
+          <Sparkline events={events} />
+        </div>
       </div>
     </div>
   )
