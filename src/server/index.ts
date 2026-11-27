@@ -71,15 +71,6 @@ const biliSession = new BiliSessionStore(
   logger,
 )
 const biliHttp = new BiliHttp(biliSession, logger)
-// 弹幕连接用独立的匿名会话：不走登录 Cookie、按 uid=0 握手，
-// 不以项目登录账号的身份进入直播间，登录 Cookie 只留给只读 HTTP 接口
-const danmakuSession = new BiliSessionStore(
-  config.dataDir,
-  config.sessionSecret,
-  '',
-  logger,
-)
-const danmakuHttp = new BiliHttp(danmakuSession, logger)
 const biliAccount = new BiliAccount(biliSession, biliHttp, logger)
 const qrLogin = new QrLoginService(biliHttp, biliAccount, logger)
 const cookieRefresh = new CookieRefreshService(biliSession, biliHttp, logger)
@@ -99,7 +90,7 @@ cookieRefresh.start(config.bili.refreshCheckMs)
 const roomManager = new RoomManager({
   config,
   http: biliHttp,
-  danmakuHttp,
+  account: biliAccount,
   logger,
   onAuthFailure: () => {
     void cookieRefresh.run(true).catch((error: unknown) => {

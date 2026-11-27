@@ -98,7 +98,6 @@ npm run ws-probe -- 6 20     # 验证 WebSocket 鉴权、订阅与推送
 - 网站登录只比较 `ACCESS_KEY`，两边先 SHA-256 再 `timingSafeEqual`；按 IP 限流，失败日志不记录密钥。
 - 会话为 HMAC 签名的 httpOnly Cookie：`SameSite=Lax`、`Path=/`，HTTPS 下加 `Secure`。
 - B 站凭证只存在服务端：扫码登录得到的 Cookie 与 `refresh_token` 用 AES-256-GCM 加密写入 `data/bili-session.json`；`.env` 的 `BILI_COOKIE` 仅作兜底。
-- 弹幕连接使用独立的匿名 Cookie 会话并以 `uid=0` 认证，不携带登录 Cookie，不以项目登录账号的身份进入直播间；登录 Cookie 只用于房间信息、表情、在线榜等只读接口。
 - Cookie 续期按官方流程：`cookie/info` → CorrespondPath → `refresh_csrf` → `cookie/refresh` → `confirm/refresh`；`refresh_token` 会轮换，确认步骤用旧 token + 新 Cookie 的 `bili_jct`。
 - 任何日志、接口响应、前端 bundle 都不得出现 Cookie、`refresh_token`、`ACCESS_KEY`。
 - `data/` 不允许挂到静态目录，历史与导出只能走鉴权 API。
